@@ -389,9 +389,8 @@ body{
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-// ===========================
+    
 // TransitOps Driver Management
-// ===========================
 
 let drivers = [
     {
@@ -451,9 +450,7 @@ window.onload = () => {
         .addEventListener("change", filterDrivers);
 };
 
-// ======================
 // Render Table
-// ======================
 
 function renderDrivers(data = drivers) {
 
@@ -485,7 +482,6 @@ function renderDrivers(data = drivers) {
 
 }
 
-// ======================
 
 function statusBadge(status){
     switch(status){
@@ -502,9 +498,7 @@ function statusBadge(status){
     }
 }
 
-// ======================
 // Save Driver
-// ======================
 
 function saveDriver(){
     const name=document.getElementById("name").value.trim();
@@ -562,7 +556,6 @@ function saveDriver(){
     renderDrivers();
 }
 
-// ======================
 
 function editDriver(id){
     editId=id;
@@ -581,14 +574,13 @@ function editDriver(id){
     new bootstrap.Modal(document.getElementById("driverModal")).show();
 }
 
-// ======================
 
 function deleteDriver(id){
     deleteId=id;
     new bootstrap.Modal(document.getElementById("deleteModal")).show();
 }
 
-// ======================
+
 
 function confirmDelete(){
     drivers=drivers.filter(d=>d.id!==deleteId);
@@ -596,7 +588,6 @@ function confirmDelete(){
     renderDrivers();
 }
 
-// ======================
 
 function clearForm(){
     editId=null;
@@ -604,7 +595,6 @@ function clearForm(){
     document.getElementById("driverForm").reset();
 }
 
-// ======================
 
 function filterDrivers(){
     const search=document.getElementById("searchInput").value.toLowerCase();
@@ -623,7 +613,6 @@ function filterDrivers(){
     renderDrivers(filtered);
 }
 
-// ======================
 
 function loadDrivers(){
     renderDrivers();
