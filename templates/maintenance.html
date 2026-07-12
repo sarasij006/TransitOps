@@ -1,0 +1,373 @@
+{% extends "base.html" %}
+
+{% block title %}Maintenance - TransitOps{% endblock %}
+
+{% block extra_css %}
+<style>
+  .maintenance-container {
+    padding: 30px;
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 40px;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* Left Panel: Creation Form */
+  .form-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    overflow-y: auto;
+    padding-right: 10px;
+  }
+
+  .panel-title {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .form-group label {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .form-control {
+    background-color: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    padding: 10px;
+    border-radius: 4px;
+    outline: none;
+    font-size: 13px;
+    width: 100%;
+  }
+
+  .form-control:focus {
+    border-color: var(--color-orange);
+  }
+
+  .btn-save {
+    background-color: var(--color-orange);
+    color: #000;
+    padding: 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: center;
+    border: none;
+    transition: opacity 0.2s;
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .btn-save:hover { opacity: 0.9; }
+
+  /* Info Section */
+  .info-section {
+    margin-top: 20px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .flow-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .flow-arrow {
+    flex: 1;
+    height: 1px;
+    background-color: var(--border-color);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .flow-arrow::after {
+    content: '>';
+    position: absolute;
+    right: -5px;
+    top: -8px;
+    color: var(--border-color);
+    font-size: 12px;
+  }
+
+  .flow-text {
+    background: var(--bg-dark);
+    padding: 0 5px;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .note-text {
+    color: var(--color-orange);
+    font-size: 11px;
+    margin-top: 5px;
+  }
+
+  /* Right Panel: Live Board */
+  .log-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    overflow-y: auto;
+    background-color: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 20px;
+  }
+
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+  th { color: var(--text-muted); font-weight: normal; padding: 12px 10px; border-bottom: 1px solid var(--border-color); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+  td { padding: 15px 10px; border-bottom: 1px solid var(--border-color); color: var(--text-main); }
+  tr:hover td { background-color: rgba(255, 255, 255, 0.02); }
+
+  /* Status Pills */
+  .status-pill {
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    display: inline-block;
+    font-weight: 500;
+    color: #000;
+    text-align: center;
+    min-width: 90px;
+  }
+
+  .pill-inshop { background-color: var(--color-orange); }
+  .pill-completed { background-color: var(--color-green); }
+  
+  .btn-mini {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    padding: 4px 8px;
+    font-size: 11px;
+    border-radius: 3px;
+    cursor: pointer;
+    text-transform: uppercase;
+    margin-left: 10px;
+  }
+  .btn-mini:hover { border-color: var(--text-main); color: var(--text-main); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="maintenance-container">
+  
+  <div class="form-panel">
+    <div class="panel-title">Log Service Record</div>
+    <form id="maintenanceForm" onsubmit="event.preventDefault(); saveRecord();">
+      
+      <div class="form-group">
+        <label>Vehicle</label>
+        <select id="maintVehicle" class="form-control" required>
+          <option value="">Select Vehicle...</option>
+          </select>
+      </div>
+
+      <div class="form-group">
+        <label>Service Type</label>
+        <input type="text" id="maintType" class="form-control" placeholder="e.g. Oil Change" required>
+      </div>
+
+      <div class="form-group">
+        <label>Cost</label>
+        <input type="number" id="maintCost" class="form-control" placeholder="e.g. 3500" required>
+      </div>
+
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="maintDate" class="form-control" required>
+      </div>
+
+      <div class="form-group">
+        <label>Status</label>
+        <select id="maintStatus" class="form-control">
+          <option value="Active">Active (Moves to In Shop)</option>
+          <option value="Completed">Completed (Moves to Available)</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn-save">Save</button>
+
+    </form>
+
+    <div class="info-section">
+      <div class="flow-row">
+        <span style="color: var(--color-green);">Available</span>
+        <div class="flow-arrow"><span class="flow-text">creating active record</span></div>
+        <span style="color: var(--color-orange);">In Shop</span>
+      </div>
+      <div class="flow-row">
+        <span style="color: var(--color-orange);">In Shop</span>
+        <div class="flow-arrow"><span class="flow-text">closing record (completed)</span></div>
+        <span style="color: var(--color-green);">Available</span>
+      </div>
+      <div class="note-text">
+        Note: In Shop vehicles are removed from the dispatch pool.
+      </div>
+    </div>
+  </div>
+
+  <div class="log-panel">
+    <div class="panel-title">Service Log</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Vehicle</th>
+          <th>Service</th>
+          <th>Date</th>
+          <th>Cost</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="logTableBody">
+        </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Mock Database
+let vehicles = [
+    { id: 'V1', model: 'VAN-05', status: 'Available' },
+    { id: 'V2', model: 'TRUCK-8', status: 'Available' },
+    { id: 'V3', model: 'MINI-03', status: 'In Shop' }
+];
+
+let serviceLogs = [
+    { id: 'L1', vehicleId: 'V1', vehicleName: 'VAN-05', type: 'Oil Change', date: '2026-07-10', cost: '3,500', status: 'Active' },
+    { id: 'L2', vehicleId: 'V2', vehicleName: 'TRUCK-8', type: 'Engine Repair', date: '2026-07-05', cost: '18,000', status: 'Completed' },
+    { id: 'L3', vehicleId: 'V3', vehicleName: 'MINI-03', type: 'Tyre Replace', date: '2026-07-11', cost: '6,200', status: 'Active' }
+];
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Set default date to today
+    document.getElementById('maintDate').valueAsDate = new Date();
+    
+    populateVehicles();
+    renderLogs();
+});
+
+function populateVehicles() {
+    const select = document.getElementById('maintVehicle');
+    select.innerHTML = '<option value="">Select Vehicle...</option>';
+    
+    // Show all vehicles so you can log historical completed records, 
+    // or put active vehicles into the shop
+    vehicles.forEach(v => {
+        select.innerHTML += `<option value="${v.id}">${v.model} (${v.status})</option>`;
+    });
+}
+
+function saveRecord() {
+    const vId = document.getElementById('maintVehicle').value;
+    const vehicle = vehicles.find(v => v.id === vId);
+    const type = document.getElementById('maintType').value;
+    const cost = parseFloat(document.getElementById('maintCost').value).toLocaleString('en-IN');
+    const date = document.getElementById('maintDate').value;
+    const status = document.getElementById('maintStatus').value;
+
+    if (!vehicle) return;
+
+    // 1. Create Log Entry
+    const newLog = {
+        id: 'L' + Date.now(),
+        vehicleId: vehicle.id,
+        vehicleName: vehicle.model,
+        type: type,
+        date: date,
+        cost: cost,
+        status: status
+    };
+    
+    serviceLogs.unshift(newLog); // Add to top
+
+    // 2. Business Logic: Update Vehicle Status based on maintenance status
+    updateVehicleStatus(vehicle, status);
+
+    // 3. Reset and Re-render
+    document.getElementById('maintenanceForm').reset();
+    document.getElementById('maintDate').valueAsDate = new Date();
+    populateVehicles();
+    renderLogs();
+}
+
+function markCompleted(logId) {
+    const log = serviceLogs.find(l => l.id === logId);
+    if (!log) return;
+    
+    log.status = 'Completed';
+    
+    const vehicle = vehicles.find(v => v.id === log.vehicleId);
+    if (vehicle) {
+        updateVehicleStatus(vehicle, 'Completed');
+    }
+    
+    populateVehicles();
+    renderLogs();
+}
+
+function updateVehicleStatus(vehicle, maintenanceStatus) {
+    // BUSINESS RULES
+    // Creating an active maintenance record automatically changes vehicle status to In Shop.
+    // Closing maintenance restores the vehicle to Available.
+    
+    if (maintenanceStatus === 'Active') {
+        vehicle.status = 'In Shop';
+    } else if (maintenanceStatus === 'Completed' && vehicle.status === 'In Shop') {
+        vehicle.status = 'Available';
+    }
+}
+
+function renderLogs() {
+    const tbody = document.getElementById('logTableBody');
+    tbody.innerHTML = '';
+
+    serviceLogs.forEach(log => {
+        let pillClass = log.status === 'Active' ? 'pill-inshop' : 'pill-completed';
+        let displayStatus = log.status === 'Active' ? 'In Shop' : 'Completed';
+        
+        let actionHtml = '';
+        if (log.status === 'Active') {
+            actionHtml = `<button class="btn-mini" onclick="markCompleted('${log.id}')">Close</button>`;
+        }
+
+        const tr = `
+            <tr>
+                <td style="font-weight: 500;">${log.vehicleName}</td>
+                <td>${log.type}</td>
+                <td style="color: var(--text-muted);">${log.date}</td>
+                <td>${log.cost}</td>
+                <td>
+                    <span class="status-pill ${pillClass}">${displayStatus}</span>
+                    ${actionHtml}
+                </td>
+            </tr>
+        `;
+        tbody.insertAdjacentHTML('beforeend', tr);
+    });
+}
+</script>
+{% endblock %}

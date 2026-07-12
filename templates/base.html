@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}TransitOps{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  
+  <style>
+    /* Shared Enterprise Dark Theme */
+    :root {
+      --bg-dark: #121212;
+      --bg-panel: #1e1e1e;
+      --border-color: #333333;
+      --text-main: #f0f0f0;
+      --text-muted: #888888;
+      
+      --color-blue: #4fa8ff;
+      --color-green: #59b959;
+      --color-orange: #f28b2a;
+      --color-grey: #666666;
+      --color-red: #ff6b6b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: var(--bg-dark); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+
+    /* --- Sidebar --- */
+    .sidebar { width: 220px; background-color: var(--bg-dark); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; z-index: 100; }
+    .logo { font-size: 20px; font-weight: 600; padding: 20px; border-bottom: 1px solid var(--border-color); }
+    .nav-items { list-style: none; padding: 15px 0; margin: 0; }
+    .nav-items li { margin: 5px 0; }
+    .nav-link { display: flex; align-items: center; gap: 10px; padding: 12px 16px; color: var(--text-muted); text-decoration: none; border-radius: 12px; font-size: 14px; transition: all 0.2s ease; border: 1px solid transparent; }
+    .nav-link:hover { color: var(--text-main); background-color: rgba(255, 255, 255, 0.05); }
+    .nav-link.active { color: var(--color-orange); background-color: rgba(242, 139, 42, 0.12); border-color: rgba(242, 139, 42, 0.24); }
+    .nav-link i { color: #94a3b8; }
+    .nav-link.active i { color: var(--color-orange); }
+
+    /* --- Main Layout --- */
+    .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; position: relative; }
+    
+    /* Topbar */
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 15px 30px; border-bottom: 1px solid var(--border-color); background: var(--bg-dark); position: sticky; top: 0; z-index: 50; }
+    .search-bar { background-color: transparent; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 15px; border-radius: 4px; width: 300px; outline: none; }
+    .search-bar:focus { border-color: var(--color-orange); }
+    .user-profile { display: flex; align-items: center; gap: 15px; font-size: 14px; }
+    .badge-role { background-color: rgba(79, 168, 255, 0.2); color: var(--color-blue); border: 1px solid var(--color-blue); padding: 4px 10px; border-radius: 15px; font-size: 12px; }
+  </style>
+
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div class="logo">
+        <i class="bi bi-truck text-orange me-2"></i> TransitOps
+    </div>
+
+    <ul class="nav-items">
+
+        <li>
+            <a class="nav-link {% if request.path in ['/dashboard', '/dashboard.html'] %}active{% endif %}" href="/dashboard">
+                <i class="bi bi-speedometer2"></i>
+                <span>Dashboard</span>
+            </a>
+        </li>
+
+        <li>
+            <a class="nav-link {% if request.path in ['/fleet', '/fleet.html'] %}active{% endif %}" href="/fleet">
+                <i class="bi bi-truck"></i>
+                <span>Fleet</span>
+            </a>
+        </li>
+
+        <li>
+            <a class="nav-link {% if request.path in ['/drivers', '/drivers.html', '/driver', '/driver.html'] %}active{% endif %}" href="/drivers">
+                <i class="bi bi-people"></i>
+                <span>Drivers</span>
+            </a>
+        </li>
+
+        <li>
+            <a class="nav-link {% if request.path == '/trips' %}active{% endif %}" href="/trips">
+                <i class="bi bi-diagram-3"></i>
+                <span>Trips</span>
+            </a>
+        </li>
+
+        <li>
+            <a class="nav-link {% if request.path == '/maintenance' %}active{% endif %}" href="/maintenance">
+                <i class="bi bi-tools"></i>
+                <span>Maintenance</span>
+            </a>
+        </li>
+
+        <li>
+            <a class="nav-link {% if request.path in ['/fuel', '/fuel.html'] %}active{% endif %}" href="/fuel">
+                <i class="bi bi-fuel-pump"></i>
+                <span>Fuel & Expenses</span>
+            </a>
+        </li>
+
+        <li>
+            <a class="nav-link {% if request.path == '/analytics' %}active{% endif %}" href="/analytics">
+                <i class="bi bi-graph-up"></i>
+                <span>Analytics</span>
+            </a>
+        </li>
+
+        <li>
+            <a class="nav-link {% if request.path == '/settings' %}active{% endif %}" href="/settings">
+                <i class="bi bi-gear"></i>
+                <span>Settings</span>
+            </a>
+        </li>
+
+    </ul>
+</aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <input type="text" class="search-bar" placeholder="Search...">
+      <div class="user-profile">
+        <span>Current User</span>
+        <span class="badge-role">Fleet Manager</span>
+      </div>
+    </header>
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

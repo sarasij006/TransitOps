@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}Settings & RBAC - TransitOps{% endblock %}
+
+{% block extra_css %}
+<style>
+  .settings-container {
+    padding: 30px;
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 40px;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  /* Left Panel: General Settings */
+  .form-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .panel-title {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .form-group label {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .form-control {
+    background-color: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    padding: 10px 12px;
+    border-radius: 4px;
+    outline: none;
+    font-size: 13px;
+    width: 100%;
+    transition: border-color 0.2s;
+  }
+
+  .form-control:focus {
+    border-color: var(--color-blue);
+  }
+
+  .btn-save {
+    background-color: var(--color-blue);
+    color: #000;
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: center;
+    border: none;
+    transition: opacity 0.2s;
+    width: fit-content;
+    margin-top: 10px;
+  }
+
+  .btn-save:hover { 
+    opacity: 0.9; 
+  }
+
+  /* Right Panel: RBAC Table */
+  .rbac-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .table-container {
+    background-color: transparent;
+  }
+
+  table { 
+    width: 100%; 
+    border-collapse: collapse; 
+    text-align: left; 
+    font-size: 13px; 
+  }
+  
+  th { 
+    color: var(--text-muted); 
+    font-weight: normal; 
+    padding: 12px 10px; 
+    border-bottom: 1px solid var(--border-color); 
+    font-size: 10px; 
+    text-transform: uppercase; 
+    letter-spacing: 1px; 
+  }
+  
+  td { 
+    padding: 18px 10px; 
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05); 
+    color: var(--text-main); 
+  }
+  
+  tr:hover td { 
+    background-color: rgba(255, 255, 255, 0.02); 
+  }
+
+  .access-icon {
+    font-size: 13px;
+    color: var(--text-main);
+  }
+  
+  .access-view {
+    color: var(--color-blue);
+    font-size: 12px;
+  }
+
+  .access-none {
+    color: var(--text-muted);
+    letter-spacing: 2px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="settings-container">
+  
+  <div class="form-panel">
+    <div class="panel-title">General</div>
+    
+    <form id="settingsForm" onsubmit="event.preventDefault(); saveSettings();">
+      <div class="form-group">
+        <label>Depot Name</label>
+        <input type="text" id="depotName" class="form-control" value="Gandhinagar Depot HQ" required>
+      </div>
+
+      <div class="form-group">
+        <label>Currency</label>
+        <input type="text" id="currency" class="form-control" value="INR (Rs)" required>
+      </div>
+
+      <div class="form-group">
+        <label>Distance Unit</label>
+        <input type="text" id="distanceUnit" class="form-control" value="Kilometers" required>
+      </div>
+
+      <button type="submit" class="btn-save" id="saveBtn">Save changes</button>
+    </form>
+  </div>
+
+  <div class="rbac-panel">
+    <div class="panel-title">Role-Based Access (RBAC)</div>
+    
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Role</th>
+            <th>Fleet</th>
+            <th>Drivers</th>
+            <th>Trips</th>
+            <th>Fuel/Exp.</th>
+            <th>Analytics</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-style: italic;">Fleet Manager</td>
+            <td><span class="access-icon">&#10003;</span></td>
+            <td><span class="access-icon">&#10003;</span></td>
+            <td><span class="access-none">--</span></td>
+            <td><span class="access-none">--</span></td>
+            <td><span class="access-icon">&#10003;</span></td>
+          </tr>
+          <tr>
+            <td style="font-style: italic;">Dispatcher</td>
+            <td><span class="access-view">View</span></td>
+            <td><span class="access-none">--</span></td>
+            <td><span class="access-icon">&#10003;</span></td>
+            <td><span class="access-none">--</span></td>
+            <td><span class="access-none">--</span></td>
+          </tr>
+          <tr>
+            <td style="font-style: italic;">Safety Officer</td>
+            <td><span class="access-none">--</span></td>
+            <td><span class="access-icon">&#10003;</span></td>
+            <td><span class="access-view">View</span></td>
+            <td><span class="access-none">--</span></td>
+            <td><span class="access-none">--</span></td>
+          </tr>
+          <tr>
+            <td style="font-style: italic;">Financial Analyst</td>
+            <td><span class="access-view">View</span></td>
+            <td><span class="access-none">--</span></td>
+            <td><span class="access-none">--</span></td>
+            <td><span class="access-icon">&#10003;</span></td>
+            <td><span class="access-icon">&#10003;</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function saveSettings() {
+    const btn = document.getElementById('saveBtn');
+    const originalText = btn.innerText;
+    
+    // Simulate save action
+    btn.innerText = 'Saving...';
+    btn.style.opacity = '0.7';
+    
+    setTimeout(() => {
+      btn.innerText = 'Saved!';
+      btn.style.backgroundColor = 'var(--color-green)';
+      
+      setTimeout(() => {
+        btn.innerText = originalText;
+        btn.style.backgroundColor = 'var(--color-blue)';
+        btn.style.opacity = '1';
+      }, 2000);
+    }, 800);
+  }
+</script>
+{% endblock %}

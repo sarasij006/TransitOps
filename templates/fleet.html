@@ -1,0 +1,271 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Vehicle Registry - TransitOps{% endblock %}
+
+{% block extra_css %}
+<style>
+  .registry-container { padding: 30px; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+  .filters { display: flex; gap: 15px; flex-wrap: wrap; }
+  .filter-input { background-color: transparent; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 12px; border-radius: 4px; outline: none; font-size: 13px; min-width: 150px; }
+  .filter-input:focus { border-color: var(--text-muted); }
+  .search-reg { min-width: 250px; }
+  
+  .btn-action { background-color: transparent; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-action:hover { background-color: rgba(255,255,255,0.05); border-color: var(--text-muted); }
+  .btn-add { background-color: var(--color-orange); color: #000; border: none; font-weight: 500; }
+  .btn-add:hover { opacity: 0.9; background-color: var(--color-orange); border-color: transparent; }
+
+  .table-container { background-color: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 4px; padding: 10px 20px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+  th { color: var(--text-muted); font-weight: normal; padding: 12px 10px; border-bottom: 1px solid var(--border-color); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+  td { padding: 15px 10px; border-bottom: 1px solid var(--border-color); color: var(--text-main); }
+  tr:hover td { background-color: rgba(255, 255, 255, 0.02); }
+
+  .status-pill { padding: 4px 12px; border-radius: 4px; font-size: 12px; display: inline-block; font-weight: 500; color: #000; text-align: center; min-width: 80px; }
+  .pill-available { background-color: var(--color-green); }
+  .pill-ontrip { background-color: var(--color-blue); }
+  .pill-inshop { background-color: var(--color-orange); }
+  .pill-retired { background-color: var(--color-red); color: #fff; }
+
+  .footer-note { margin-top: 25px; color: var(--color-orange); font-size: 12px; }
+
+  /* Modal Styles */
+  .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; }
+  .modal.show { display: flex; }
+  .modal-content { background-color: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 4px; width: 100%; max-width: 600px; padding: 25px; display: flex; flex-direction: column; gap: 20px; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+  .modal-title { font-size: 14px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin: 0; display: flex; align-items: center; gap: 8px;}
+  .btn-close { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 20px; }
+  .modal-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: left; }
+  .modal-form-grid label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; display: block; }
+  .modal-form-grid input, .modal-form-grid select { background-color: transparent; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 12px; border-radius: 4px; outline: none; width: 100%; font-size: 13px; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 15px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="registry-container">
+  
+  <div class="toolbar">
+    <div class="filters">
+      <select id="filterType" class="filter-input">
+        <option value="All">Type: All</option>
+        <option value="Van">Type: Van</option>
+        <option value="Truck">Type: Truck</option>
+        <option value="Mini">Type: Mini</option>
+      </select>
+      
+      <select id="filterStatus" class="filter-input">
+        <option value="All">Status: All</option>
+        <option value="Available">Status: Available</option>
+        <option value="On Trip">Status: On Trip</option>
+        <option value="In Shop">Status: In Shop</option>
+        <option value="Retired">Status: Retired</option>
+      </select>
+
+      <input type="text" id="searchReg" class="filter-input search-reg" placeholder="Search reg no...">
+    </div>
+
+    <button class="btn-action btn-add" onclick="openAddModal()">
+      <i class="bi bi-plus-circle"></i> Add Vehicle
+    </button>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>REG. NO. (CHASSIS)</th>
+          <th>MAKE/MODEL</th>
+          <th>TYPE</th>
+          <th>CAPACITY</th>
+          <th>ODOMETER</th>
+          <th>ACQ. COST</th>
+          <th>STATUS</th>
+        </tr>
+      </thead>
+      <tbody id="vehicleTable">
+        </tbody>
+    </table>
+  </div>
+
+  <div class="footer-note">
+    Note: Registration No. must be unique | Retired/In Shop vehicles are hidden from Trip Dispatcher
+  </div>
+
+</div>
+
+<div class="modal" id="vehicleModal">
+  <div class="modal-content">
+      <div class="modal-header">
+          <h4 class="modal-title">
+              <i class="bi bi-truck"></i> Register New Vehicle
+          </h4>
+          <button class="btn-close" onclick="closeModal('vehicleModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+          <form id="vehicleForm" onsubmit="event.preventDefault();">
+              <div class="modal-form-grid">
+                  <div>
+                      <label>Registration Number (Unique)</label>
+                      <input type="text" id="regNo" placeholder="e.g. MH21@H4521" required>
+                  </div>
+                  <div>
+                      <label>Make/Model</label>
+                      <input type="text" id="model" placeholder="e.g. VAN-05" required>
+                  </div>
+                  <div>
+                      <label>Vehicle Type</label>
+                      <select id="type">
+                          <option>Van</option>
+                          <option>Truck</option>
+                          <option>Mini</option>
+                      </select>
+                  </div>
+                  <div>
+                      <label>Max Load Capacity</label>
+                      <input type="text" id="capacity" placeholder="e.g. 500 kg" required>
+                  </div>
+                  <div>
+                      <label>Odometer Reading</label>
+                      <input type="number" id="odometer" placeholder="e.g. 14000">
+                  </div>
+                  <div>
+                      <label>Acquisition Cost</label>
+                      <input type="text" id="cost" placeholder="e.g. 6,20,000">
+                  </div>
+                  <div>
+                      <label>Initial Status</label>
+                      <select id="status">
+                          <option>Available</option>
+                          <option>On Trip</option>
+                          <option>In Shop</option>
+                          <option>Retired</option>
+                      </select>
+                  </div>
+              </div>
+          </form>
+      </div>
+      <div class="modal-footer">
+          <button class="btn-action" onclick="closeModal('vehicleModal')">Cancel</button>
+          <button class="btn-action btn-add" onclick="saveVehicle()">Save Vehicle</button>
+      </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Master List (Mock Database)
+let vehicles = [
+    { regNo: 'MH21@H4521', model: 'VAN-05', type: 'Van', capacity: '500 kg', odometer: '14,000', cost: '6,20,000', status: 'Available' },
+    { regNo: 'MH21@G9981', model: 'TRUCK-8', type: 'Truck', capacity: '5 Ton', odometer: '182,000', cost: '24,50,000', status: 'On Trip' },
+    { regNo: 'MH21@B1000', model: 'MINI-03', type: 'Mini', capacity: '1 Ton', odometer: '66,000', cost: '4,10,000', status: 'In Shop' },
+    { regNo: 'MH21@D0099', model: 'VAN-09', type: 'Van', capacity: '750 kg', odometer: '201,400', cost: '5,90,000', status: 'Retired' }
+];
+
+document.addEventListener('DOMContentLoaded', () => {
+    renderVehicles();
+    
+    // Attach event listeners for filtering
+    document.getElementById('searchReg').addEventListener('keyup', filterVehicles);
+    document.getElementById('filterType').addEventListener('change', filterVehicles);
+    document.getElementById('filterStatus').addEventListener('change', filterVehicles);
+});
+
+// Render table data
+function renderVehicles(data = vehicles) {
+    const table = document.getElementById('vehicleTable');
+    table.innerHTML = '';
+    
+    if (data.length === 0) {
+        table.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">No vehicles found.</td></tr>`;
+        return;
+    }
+
+    data.forEach(v => {
+        table.innerHTML += `
+            <tr>
+                <td>${v.regNo}</td>
+                <td>${v.model}</td>
+                <td>${v.type}</td>
+                <td>${v.capacity}</td>
+                <td>${v.odometer}</td>
+                <td>${v.cost}</td>
+                <td>${getStatusPill(v.status)}</td>
+            </tr>
+        `;
+    });
+}
+
+function getStatusPill(status) {
+    switch(status) {
+        case 'Available': return `<span class="status-pill pill-available">${status}</span>`;
+        case 'On Trip': return `<span class="status-pill pill-ontrip">${status}</span>`;
+        case 'In Shop': return `<span class="status-pill pill-inshop">${status}</span>`;
+        case 'Retired': return `<span class="status-pill pill-retired">${status}</span>`;
+        default: return `<span class="status-pill" style="background: var(--color-grey);">${status}</span>`;
+    }
+}
+
+// Modal controls
+function openAddModal() {
+    document.getElementById('vehicleForm').reset();
+    document.getElementById('vehicleModal').classList.add('show');
+}
+
+function closeModal(id) {
+    document.getElementById(id).classList.remove('show');
+}
+
+// Business Logic: Save & Validate
+function saveVehicle() {
+    const regNo = document.getElementById('regNo').value.trim();
+    const model = document.getElementById('model').value.trim();
+    const type = document.getElementById('type').value;
+    const capacity = document.getElementById('capacity').value.trim();
+    const odometer = document.getElementById('odometer').value.trim() || '0';
+    const cost = document.getElementById('cost').value.trim() || '0';
+    const status = document.getElementById('status').value;
+
+    if (!regNo || !model || !capacity) {
+        alert("Registration Number, Model, and Capacity are required.");
+        return;
+    }
+
+    // BUSINESS RULE: Registration number must be unique
+    const isDuplicate = vehicles.some(v => v.regNo.toLowerCase() === regNo.toLowerCase());
+    if (isDuplicate) {
+        alert(`Error: Registration number '${regNo}' is already in use. Please enter a unique Registration Number.`);
+        return;
+    }
+
+    // Add to master list
+    vehicles.push({
+        regNo, model, type, capacity, odometer, cost, status
+    });
+
+    closeModal('vehicleModal');
+    filterVehicles(); // Re-render with active filters
+}
+
+// Filter logic
+function filterVehicles() {
+    const search = document.getElementById('searchReg').value.toLowerCase();
+    const type = document.getElementById('filterType').value;
+    const status = document.getElementById('filterStatus').value;
+
+    const filtered = vehicles.filter(v => {
+        const matchSearch = v.regNo.toLowerCase().includes(search);
+        const matchType = type === 'All' || v.type === type;
+        const matchStatus = status === 'All' || v.status === status;
+        
+        return matchSearch && matchType && matchStatus;
+    });
+
+    renderVehicles(filtered);
+}
+</script>
+{% endblock %}

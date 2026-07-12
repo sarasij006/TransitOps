@@ -1,0 +1,236 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Dashboard - TransitOps{% endblock %}
+
+{% block extra_css %}
+<style>
+  .dashboard-area { padding: 30px; }
+  .filters { display: flex; gap: 15px; margin-bottom: 25px; }
+  .filter-group { display: flex; flex-direction: column; gap: 5px; }
+  .filter-group label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+  .filters select { background-color: transparent; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 12px; border-radius: 4px; width: 160px; outline: none; }
+  .kpi-grid { display: flex; gap: 15px; margin-bottom: 40px; flex-wrap: wrap; }
+  .kpi-card { background-color: var(--bg-panel); border: 1px solid var(--border-color); padding: 15px 20px; border-radius: 4px; flex: 1; min-width: 120px; display: flex; flex-direction: column; gap: 10px; border-left-width: 4px; transition: transform 0.2s; }
+  .kpi-card:hover { transform: translateY(-2px); }
+  .kpi-title { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-value { font-size: 28px; font-weight: bold; }
+  .border-blue { border-left-color: var(--color-blue); }
+  .border-green { border-left-color: var(--color-green); }
+  .border-orange { border-left-color: var(--color-orange); }
+  .border-grey { border-left-color: var(--color-grey); }
+  .bottom-section { display: grid; grid-template-columns: 2fr 1fr; gap: 40px; }
+  .section-title { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+  th { color: var(--text-muted); font-weight: normal; padding: 10px 5px; border-bottom: 1px solid var(--border-color); font-size: 11px; text-transform: uppercase; }
+  td { padding: 12px 5px; border-bottom: 1px solid var(--border-color); }
+  tr:hover { background-color: rgba(255,255,255,0.02); }
+  .status-pill { padding: 4px 10px; border-radius: 4px; font-size: 12px; display: inline-block; font-weight: 500;}
+  .pill-blue { background-color: var(--color-blue); color: #000; }
+  .pill-green { background-color: var(--color-green); color: #000; }
+  .pill-orange { background-color: var(--color-orange); color: #000; }
+  .pill-grey { background-color: var(--color-grey); color: #fff; }
+  .status-bars { display: flex; flex-direction: column; gap: 15px; }
+  .bar-row { display: flex; align-items: center; gap: 15px; font-size: 13px; }
+  .bar-label { width: 70px; color: var(--text-main); }
+  .bar-track { flex: 1; height: 12px; background-color: var(--border-color); border-radius: 2px; overflow: hidden; }
+  .bar-fill { height: 100%; transition: width 0.5s ease; }
+  .bg-green { background-color: var(--color-green); }
+  .bg-blue { background-color: var(--color-blue); }
+  .bg-orange { background-color: var(--color-orange); }
+  .bg-red { background-color: var(--color-red); }
+  .bar-count { font-size: 12px; color: var(--text-muted); min-width: 25px; text-align: right; }
+  #loading-indicator { display: none; color: var(--color-orange); font-size: 12px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-area">
+  <div class="filters">
+    <div class="filter-group">
+      <label>Vehicle Type</label>
+      <select id="filter-type">
+        <option value="all">All</option>
+        <option value="Van">Van</option>
+        <option value="Truck">Truck</option>
+        <option value="Bus">Bus</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Status</label>
+      <select id="filter-status">
+        <option value="all">All</option>
+        <option value="Available">Available</option>
+        <option value="On Trip">On Trip</option>
+        <option value="In Shop">In Shop</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Region</label>
+      <select id="filter-region">
+        <option value="all">All</option>
+        <option value="North">North</option>
+        <option value="South">South</option>
+        <option value="East">East</option>
+        <option value="West">West</option>
+      </select>
+    </div>
+    <div style="margin-top: auto; padding-bottom: 5px;">
+        <span id="loading-indicator">Updating data...</span>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card border-blue"><div class="kpi-title">Active Vehicles</div><div class="kpi-value" id="kpi-active-vehicles">0</div></div>
+    <div class="kpi-card border-green"><div class="kpi-title">Available Vehicles</div><div class="kpi-value" id="kpi-available-vehicles">0</div></div>
+    <div class="kpi-card border-orange"><div class="kpi-title">In Maintenance</div><div class="kpi-value" id="kpi-in-maintenance">0</div></div>
+    <div class="kpi-card border-blue"><div class="kpi-title">Active Trips</div><div class="kpi-value" id="kpi-active-trips">0</div></div>
+    <div class="kpi-card border-grey"><div class="kpi-title">Pending Trips</div><div class="kpi-value" id="kpi-pending-trips">0</div></div>
+    <div class="kpi-card border-blue"><div class="kpi-title">Drivers on Duty</div><div class="kpi-value" id="kpi-drivers-on-duty">0</div></div>
+    <div class="kpi-card border-green"><div class="kpi-title">Fleet Utilization</div><div class="kpi-value" id="kpi-utilization">0%</div></div>
+  </div>
+
+  <div class="bottom-section">
+    <div>
+      <div class="section-title">Recent Trips</div>
+      <table>
+        <thead>
+          <tr><th>Trip</th><th>Vehicle</th><th>Driver</th><th>Status</th></tr>
+        </thead>
+        <tbody id="recent-trips-body">
+          </tbody>
+      </table>
+    </div>
+
+    <div>
+      <div class="section-title">Vehicle Status Breakdown</div>
+      <div class="status-bars">
+        <div class="bar-row">
+          <span class="bar-label">Available</span>
+          <div class="bar-track"><div class="bar-fill bg-green" id="bar-available" style="width: 0%;"></div></div>
+          <span class="bar-count" id="count-available">0</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">On Trip</span>
+          <div class="bar-track"><div class="bar-fill bg-blue" id="bar-ontrip" style="width: 0%;"></div></div>
+          <span class="bar-count" id="count-ontrip">0</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">In Shop</span>
+          <div class="bar-track"><div class="bar-fill bg-orange" id="bar-inshop" style="width: 0%;"></div></div>
+          <span class="bar-count" id="count-inshop">0</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">Retired</span>
+          <div class="bar-track"><div class="bar-fill bg-red" id="bar-retired" style="width: 0%;"></div></div>
+          <span class="bar-count" id="count-retired">0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const API_BASE_URL = 'http://127.0.0.1:5000';
+
+  function getStatusPillClass(status) {
+    switch(status.toLowerCase()) {
+      case 'on trip': 
+      case 'dispatched': return 'pill-blue';
+      case 'completed': return 'pill-green';
+      case 'in shop': return 'pill-orange';
+      default: return 'pill-grey';
+    }
+  }
+
+  async function fetchDashboardData() {
+    const type = document.getElementById('filter-type').value;
+    const status = document.getElementById('filter-status').value;
+    const region = document.getElementById('filter-region').value;
+
+    document.getElementById('loading-indicator').style.display = 'inline';
+
+    const params = new URLSearchParams();
+    if (type !== 'all') params.append('vehicle_type', type);
+    if (status !== 'all') params.append('status', status);
+    if (region !== 'all') params.append('region', region);
+
+    try {
+      const token = localStorage.getItem('access_token'); 
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const response = await fetch(`${API_BASE_URL}/api/dashboard?${params.toString()}`, { headers });
+      const result = await response.json();
+
+      if (response.ok && result.success) {
+        updateDashboardUI(result.data);
+      } else {
+        console.error("Failed to load dashboard:", result.message);
+      }
+    } catch (error) {
+      console.error("API connection error:", error);
+    } finally {
+      document.getElementById('loading-indicator').style.display = 'none';
+    }
+  }
+
+  function updateDashboardUI(data) {
+    const kpis = data.kpis;
+    
+    document.getElementById('kpi-active-vehicles').innerText = kpis.active_vehicles || 0;
+    document.getElementById('kpi-available-vehicles').innerText = kpis.available_vehicles || 0;
+    document.getElementById('kpi-in-maintenance').innerText = kpis.vehicles_in_maintenance || 0;
+    document.getElementById('kpi-active-trips').innerText = kpis.active_trips || 0;
+    document.getElementById('kpi-pending-trips').innerText = kpis.pending_trips || 0;
+    document.getElementById('kpi-drivers-on-duty').innerText = kpis.drivers_on_duty || 0;
+    document.getElementById('kpi-utilization').innerText = `${kpis.fleet_utilization_percentage || 0}%`;
+
+    const totalVehicles = kpis.total_vehicles || 1; 
+    const available = kpis.available_vehicles || 0;
+    const onTrip = kpis.active_vehicles || 0;
+    const inShop = kpis.vehicles_in_maintenance || 0;
+    const retired = kpis.retired_vehicles || 0; 
+
+    document.getElementById('bar-available').style.width = `${(available / totalVehicles) * 100}%`;
+    document.getElementById('count-available').innerText = available;
+
+    document.getElementById('bar-ontrip').style.width = `${(onTrip / totalVehicles) * 100}%`;
+    document.getElementById('count-ontrip').innerText = onTrip;
+
+    document.getElementById('bar-inshop').style.width = `${(inShop / totalVehicles) * 100}%`;
+    document.getElementById('count-inshop').innerText = inShop;
+
+    document.getElementById('bar-retired').style.width = `${(retired / totalVehicles) * 100}%`;
+    document.getElementById('count-retired').innerText = retired;
+
+    const tbody = document.getElementById('recent-trips-body');
+    tbody.innerHTML = ''; 
+
+    if (data.recent_trips && data.recent_trips.length > 0) {
+      data.recent_trips.forEach(trip => {
+        const pillClass = getStatusPillClass(trip.status);
+        const row = `
+          <tr>
+            <td>${trip.trip_code || trip.id}</td>
+            <td>${trip.vehicle_name || trip.vehicle || '—'}</td>
+            <td>${trip.driver_name || trip.driver || '—'}</td>
+            <td><span class="status-pill ${pillClass}">${trip.status}</span></td>
+          </tr>
+        `;
+        tbody.insertAdjacentHTML('beforeend', row);
+      });
+    } else {
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 20px;">No trips found matching criteria</td></tr>`;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    fetchDashboardData();
+    document.getElementById('filter-type').addEventListener('change', fetchDashboardData);
+    document.getElementById('filter-status').addEventListener('change', fetchDashboardData);
+    document.getElementById('filter-region').addEventListener('change', fetchDashboardData);
+  });
+</script>
+{% endblock %}

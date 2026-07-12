@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Reports & Analytics - TransitOps{% endblock %}
+
+{% block extra_css %}
+<style>
+  .analytics-container { padding: 30px; display: flex; flex-direction: column; gap: 30px; overflow-y: auto; height: 100%; }
+
+  /* KPI Cards Grid */
+  .kpi-grid { display: flex; gap: 15px; flex-wrap: wrap; }
+  .kpi-card { background-color: var(--bg-panel); border: 1px solid var(--border-color); padding: 15px 20px; border-radius: 4px; flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 10px; border-top: 4px solid var(--border-color); }
+  .kpi-title { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-value { font-size: 24px; font-weight: bold; }
+  
+  .border-blue { border-top-color: var(--color-blue); }
+  .border-green { border-top-color: var(--color-green); }
+  .border-orange { border-top-color: var(--color-orange); }
+
+  /* Math Formula Row */
+  .formula-label { font-size: 11px; color: var(--text-muted); font-style: italic; letter-spacing: 0.5px; }
+
+  /* Charts Container Layout */
+  .charts-section { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .chart-box { display: flex; flex-direction: column; gap: 15px; }
+  .chart-title { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+
+  /* Monthly Revenue Mock Bar Chart */
+  .bar-chart-container { display: flex; align-items: flex-end; justify-content: space-between; height: 160px; border-bottom: 1px solid var(--border-color); padding-bottom: 5px; gap: 10px; }
+  .chart-bar { background-color: var(--color-blue); flex: 1; transition: height 0.5s ease; border-radius: 2px 2px 0 0; opacity: 0.85; }
+  .chart-bar:hover { opacity: 1; }
+
+  /* Top Costliest Vehicles Horizontal Bars */
+  .cost-list { display: flex; flex-direction: column; gap: 15px; }
+  .cost-row { display: flex; align-items: center; gap: 15px; font-size: 13px; }
+  .cost-label { width: 80px; color: var(--text-main); font-weight: 500; }
+  .cost-track { flex: 1; height: 14px; background-color: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); border-radius: 2px; overflow: hidden; }
+  .cost-fill { height: 100%; transition: width 0.5s ease; }
+  
+  .bg-red { background-color: var(--color-red); }
+  .bg-orange { background-color: var(--color-orange); }
+  .bg-blue { background-color: var(--color-blue); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="analytics-container">
+
+  <div class="kpi-grid">
+    <div class="kpi-card border-blue">
+      <div class="kpi-title">Fuel Efficiency</div>
+      <div class="kpi-value">8.4 km/l</div>
+    </div>
+    <div class="kpi-card border-green">
+      <div class="kpi-title">Fleet Utilization</div>
+      <div class="kpi-value">81%</div>
+    </div>
+    <div class="kpi-card border-orange">
+      <div class="kpi-title">Operational Cost</div>
+      <div class="kpi-value">34,070</div>
+    </div>
+    <div class="kpi-card border-green">
+      <div class="kpi-title">Vehicle ROI</div>
+      <div class="kpi-value">14.2%</div>
+    </div>
+  </div>
+
+  <div class="formula-label">
+    ROI = (Revenue - Maintenance - Fuel) / Acquisition Cost
+  </div>
+
+  <div class="charts-section">
+    
+    <div class="chart-box">
+      <div class="chart-title">Monthly Revenue</div>
+      <div class="bar-chart-container">
+        <div class="chart-bar" style="height: 45%;" title="Month 1"></div>
+        <div class="chart-bar" style="height: 60%;" title="Month 2"></div>
+        <div class="chart-bar" style="height: 50%;" title="Month 3"></div>
+        <div class="chart-bar" style="height: 55%;" title="Month 4"></div>
+        <div class="chart-bar" style="height: 75%;" title="Month 5"></div>
+        <div class="chart-bar" style="height: 65%;" title="Month 6"></div>
+        <div class="chart-bar" style="height: 85%;" title="Month 7"></div>
+        <div class="chart-bar" style="height: 70%;" title="Month 8"></div>
+      </div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title">Top Costliest Vehicles</div>
+      <div class="cost-list">
+        <div class="cost-row">
+          <span class="cost-label">TRUCK-8</span>
+          <div class="cost-track"><div class="cost-fill bg-red" style="width: 90%;"></div></div>
+        </div>
+        <div class="cost-row">
+          <span class="cost-label">MINI-03</span>
+          <div class="cost-track"><div class="cost-fill bg-orange" style="width: 45%;"></div></div>
+        </div>
+        <div class="cost-row">
+          <span class="cost-label">VAN-05</span>
+          <div class="cost-track"><div class="cost-fill bg-blue" style="width: 15%;"></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Dynamic behavior or calculations can be safely initialized here if required
+  document.addEventListener('DOMContentLoaded', () => {
+    console.log("Analytics Reporting Engine Loaded.");
+  });
+</script>
+{% endblock %}

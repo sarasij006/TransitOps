@@ -1,0 +1,343 @@
+﻿{% extends "base.html" %}
+
+{% block title %}TransitOps | Driver Management{% endblock %}
+
+{% block extra_css %}
+<style>
+  .dashboard-area { padding: 30px; }
+  .page-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 30px; }
+  .page-header h2 { font-size: 14px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin: 0; display: flex; align-items: center; gap: 8px; }
+  
+  /* Filters / Toolbar */
+  .filters { display: flex; gap: 15px; margin-bottom: 25px; flex-wrap: wrap; align-items: flex-end; }
+  .filter-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 160px; }
+  .filter-group label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+  .filters input, .filters select { background-color: transparent; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 12px; border-radius: 4px; outline: none; width: 100%; font-size: 13px; }
+  
+  /* Buttons */
+  .btn-action { background-color: transparent; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-action:hover { background-color: rgba(255,255,255,0.05); border-color: var(--text-muted); }
+  .btn-accent { border-color: var(--color-blue); color: var(--color-blue); }
+  .btn-accent:hover { background-color: rgba(59, 130, 246, 0.1); }
+  .btn-danger-action { border-color: var(--color-red); color: var(--color-red); }
+  .btn-danger-action:hover { background-color: rgba(239, 68, 68, 0.1); }
+  .btn-sm { padding: 4px 8px; font-size: 11px; }
+
+  /* Table styling matching dashboard */
+  .table-container { background-color: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 4px; padding: 10px 20px; }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+  th { color: var(--text-muted); font-weight: normal; padding: 10px 5px; border-bottom: 1px solid var(--border-color); font-size: 11px; text-transform: uppercase; }
+  td { padding: 12px 5px; border-bottom: 1px solid var(--border-color); color: var(--text-main); }
+  tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+  /* Status Pills matching dashboard */
+  .status-pill { padding: 4px 10px; border-radius: 4px; font-size: 12px; display: inline-block; font-weight: 500;}
+  .pill-blue { background-color: var(--color-blue); color: #000; }
+  .pill-green { background-color: var(--color-green); color: #000; }
+  .pill-orange { background-color: var(--color-orange); color: #000; }
+  .pill-grey { background-color: var(--color-grey); color: #fff; }
+  .pill-red { background-color: var(--color-red); color: #fff; }
+
+  /* Custom Native-feeling Modal Overlays */
+  .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; }
+  .modal.show { display: flex; }
+  .modal-content { background-color: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 4px; width: 100%; max-width: 600px; padding: 25px; display: flex; flex-direction: column; gap: 20px; }
+  .modal-dialog-centered .modal-content { max-width: 400px; text-align: center; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+  .modal-title { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin: 0; }
+  .btn-close { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; }
+  .modal-body { font-size: 13px; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 15px; }
+
+  /* Grid Form Layout inside modal */
+  .modal-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: left; }
+  .form-group-full { grid-column: span 2; }
+  .modal-form-grid label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; display: block; }
+  .modal-form-grid input, .modal-form-grid select { background-color: transparent; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 12px; border-radius: 4px; outline: none; width: 100%; font-size: 13px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-area">
+    <div class="page-header">
+        <h2>
+            <i class="bi bi-person-vcard-fill"></i>
+            Driver Management
+        </h2>
+        <button class="btn-action btn-accent" onclick="openAddModal()">
+            <i class="bi bi-plus-circle"></i>
+            Add Driver
+        </button>
+    </div>
+
+    <div class="filters">
+        <div class="filter-group" style="flex: 2;">
+            <label>Search Drivers</label>
+            <input type="text" id="searchInput" placeholder="Search by Name or License Number">
+        </div>
+        <div class="filter-group">
+            <label>Status</label>
+            <select id="statusFilter">
+                <option value="All">All Status</option>
+                <option>Available</option>
+                <option>On Trip</option>
+                <option>Off Duty</option>
+                <option>Suspended</option>
+            </select>
+        </div>
+        <div>
+            <button class="btn-action" onclick="loadDrivers()">
+                Refresh
+            </button>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>License</th>
+                    <th>Category</th>
+                    <th>Expiry</th>
+                    <th>Contact</th>
+                    <th>Safety</th>
+                    <th>Status</th>
+                    <th style="width: 100px; text-align: right;">Action</th>
+                </tr>
+            </thead>
+            <tbody id="driverTable"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal" id="driverModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h4 class="modal-title">
+                <i class="bi bi-person-plus-fill"></i>
+                <span id="modalTitle">Add Driver</span>
+            </h4>
+            <button class="btn-close" onclick="closeModal('driverModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="driverForm" onsubmit="event.preventDefault();">
+                <input type="hidden" id="driverId">
+                <div class="modal-form-grid">
+                    <div class="form-group-full">
+                        <label>Driver Name</label>
+                        <input type="text" id="name" placeholder="Enter Driver Name" required>
+                    </div>
+                    <div>
+                        <label>License Number</label>
+                        <input type="text" id="license" placeholder="License Number" required>
+                    </div>
+                    <div>
+                        <label>License Category</label>
+                        <select id="category">
+                            <option>LMV</option>
+                            <option>HMV</option>
+                            <option>MCWG</option>
+                            <option>Transport</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>License Expiry</label>
+                        <input type="date" id="expiry">
+                    </div>
+                    <div>
+                        <label>Contact Number</label>
+                        <input type="text" id="contact" maxlength="10" placeholder="9876543210">
+                    </div>
+                    <div>
+                        <label>Safety Score</label>
+                        <input type="number" id="score" min="0" max="100">
+                    </div>
+                    <div>
+                        <label>Status</label>
+                        <select id="status">
+                            <option>Available</option>
+                            <option>On Trip</option>
+                            <option>Off Duty</option>
+                            <option>Suspended</option>
+                        </select>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-action" onclick="closeModal('driverModal')">Cancel</button>
+            <button class="btn-action btn-accent" onclick="saveDriver()">
+                <i class="bi bi-check-circle-fill"></i>
+                Save Driver
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal modal-dialog-centered" id="deleteModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h4 class="modal-title" style="color: var(--color-red);">
+                <i class="bi bi-trash-fill"></i>
+                Delete Driver
+            </h4>
+            <button class="btn-close" onclick="closeModal('deleteModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <h5 style="margin-bottom: 10px; font-size: 15px;">Are you sure you want to delete this driver?</h5>
+            <p style="color: var(--text-muted); margin: 0;">This action cannot be undone.</p>
+        </div>
+        <div class="modal-footer" style="justify-content: center;">
+            <button class="btn-action" onclick="closeModal('deleteModal')">Cancel</button>
+            <button class="btn-action btn-danger-action" onclick="confirmDelete()">Delete</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let drivers = [
+    { id: 1, name: "Alex Johnson", license: "WB123456", category: "LMV", expiry: "2028-05-20", contact: "9876543210", score: 96, status: "Available" },
+    { id: 2, name: "John Smith", license: "WB654321", category: "HMV", expiry: "2027-08-15", contact: "9123456780", score: 89, status: "On Trip" },
+    { id: 3, name: "David Miller", license: "WB789456", category: "Transport", expiry: "2026-11-18", contact: "9988776655", score: 81, status: "Off Duty" },
+    { id: 4, name: "Robert Wilson", license: "WB951753", category: "LMV", expiry: "2025-12-10", contact: "9001122334", score: 67, status: "Suspended" }
+];
+let editId = null;
+let deleteId = null;
+
+// Helper functions to mimic Bootstrap modal controls dynamically without dependencies
+function showModalElement(id) {
+    document.getElementById(id).classList.add('show');
+}
+function closeModalElement(id) {
+    document.getElementById(id).classList.remove('show');
+}
+function openAddModal() {
+    clearForm();
+    showModalElement('driverModal');
+}
+function closeModal(id) {
+    closeModalElement(id);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    renderDrivers();
+    document.getElementById('searchInput').addEventListener('keyup', filterDrivers);
+    document.getElementById('statusFilter').addEventListener('change', filterDrivers);
+});
+
+function renderDrivers(data = drivers) {
+    const table = document.getElementById('driverTable');
+    table.innerHTML = '';
+    data.forEach((driver, index) => {
+        table.innerHTML += `
+            <tr>
+                <td>${index + 1}</td>
+                <td>${driver.name}</td>
+                <td>${driver.license}</td>
+                <td>${driver.category}</td>
+                <td>${driver.expiry}</td>
+                <td>${driver.contact}</td>
+                <td>${driver.score}</td>
+                <td>${statusBadge(driver.status)}</td>
+                <td style="text-align: right;">
+                    <button class="btn-action btn-sm" style="border-color: var(--color-orange); color: var(--color-orange); margin-right: 5px;" onclick="editDriver(${driver.id})">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <button class="btn-action btn-sm btn-danger-action" onclick="deleteDriver(${driver.id})">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+function statusBadge(status) {
+    switch (status) {
+        case 'Available': return `<span class="status-pill pill-green">${status}</span>`;
+        case 'On Trip': return `<span class="status-pill pill-blue">${status}</span>`;
+        case 'Off Duty': return `<span class="status-pill pill-orange">${status}</span>`;
+        case 'Suspended': return `<span class="status-pill pill-red">${status}</span>`;
+        default: return `<span class="status-pill pill-grey">${status}</span>`;
+    }
+}
+
+function saveDriver() {
+    const name = document.getElementById('name').value.trim();
+    const license = document.getElementById('license').value.trim();
+    const category = document.getElementById('category').value;
+    const expiry = document.getElementById('expiry').value;
+    const contact = document.getElementById('contact').value.trim();
+    const score = parseInt(document.getElementById('score').value, 10);
+    const status = document.getElementById('status').value;
+
+    if (!name) { alert('Driver Name Required'); return; }
+    if (!license) { alert('License Required'); return; }
+    if (contact.length !== 10) { alert('Contact Number must be 10 digits'); return; }
+    if (Number.isNaN(score) || score < 0 || score > 100) { alert('Safety Score must be between 0-100'); return; }
+
+    if (editId === null) {
+        drivers.push({ id: Date.now(), name, license, category, expiry, contact, score, status });
+    } else {
+        const driver = drivers.find(d => d.id === editId);
+        Object.assign(driver, { name, license, category, expiry, contact, score, status });
+    }
+
+    closeModalElement('driverModal');
+    clearForm();
+    renderDrivers();
+}
+
+function editDriver(id) {
+    editId = id;
+    const driver = drivers.find(d => d.id === id);
+    document.getElementById('modalTitle').textContent = 'Edit Driver';
+    document.getElementById('name').value = driver.name;
+    document.getElementById('license').value = driver.license;
+    document.getElementById('category').value = driver.category;
+    document.getElementById('expiry').value = driver.expiry;
+    document.getElementById('contact').value = driver.contact;
+    document.getElementById('score').value = driver.score;
+    document.getElementById('status').value = driver.status;
+    showModalElement('driverModal');
+}
+
+function deleteDriver(id) {
+    deleteId = id;
+    showModalElement('deleteModal');
+}
+
+function confirmDelete() {
+    drivers = drivers.filter(d => d.id !== deleteId);
+    closeModalElement('deleteModal');
+    renderDrivers();
+}
+
+function clearForm() {
+    editId = null;
+    document.getElementById('modalTitle').textContent = 'Add Driver';
+    document.getElementById('driverForm').reset();
+}
+
+function filterDrivers() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value;
+    const filtered = drivers.filter(driver => {
+        const matchSearch = driver.name.toLowerCase().includes(search) || driver.license.toLowerCase().includes(search);
+        const matchStatus = status === 'All' || driver.status === status;
+        return matchSearch && matchStatus;
+    });
+    renderDrivers(filtered);
+}
+
+function loadDrivers() {
+    renderDrivers();
+}
+</script>
+{% endblock %}

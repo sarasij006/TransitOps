@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}Trip Dispatcher - TransitOps{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ... (Keep all your existing CSS from trips.html here) ... */
+  .trips-container { padding: 30px; display: grid; grid-template-columns: 350px 1fr; gap: 40px; height: 100%; overflow: hidden; }
+  .creation-panel { display: flex; flex-direction: column; gap: 15px; overflow-y: auto; padding-right: 10px; }
+  .panel-title { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-control { background-color: transparent; border: 1px solid var(--border-color); color: var(--text-main); padding: 10px; border-radius: 4px; outline: none; font-size: 13px; width: 100%; }
+  .form-control:focus { border-color: var(--color-blue); }
+  .btn { padding: 10px; border-radius: 4px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: opacity 0.2s; flex: 1; text-align: center; }
+  .btn:hover:not(:disabled) { opacity: 0.9; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background-color: var(--color-blue); color: #000; }
+  .btn-secondary { background-color: transparent; border: 1px solid var(--border-color); color: var(--text-main); }
+  .live-board-panel { display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
+  .trip-card { background-color: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 6px; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+  .status-pill { padding: 4px 12px; border-radius: 4px; font-size: 12px; display: inline-block; font-weight: 500; color: #000; text-align: center; min-width: 90px; }
+  .pill-draft { background-color: var(--color-grey); color: #fff; }
+  .pill-dispatched { background-color: var(--color-blue); }
+  .pill-completed { background-color: var(--color-green); }
+  .pill-cancelled { background-color: var(--color-red); color: #fff; }
+  .board-actions { display: flex; gap: 5px; margin-top: 5px; }
+  .btn-mini { background: transparent; border: 1px solid var(--border-color); color: var(--text-muted); padding: 3px 8px; font-size: 10px; border-radius: 3px; cursor: pointer; text-transform: uppercase; }
+  .btn-mini:hover { border-color: var(--text-main); color: var(--text-main); }
+  
+  /* Modal Styles */
+  .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; }
+  .modal.show { display: flex; }
+  .modal-content { background-color: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 4px; width: 100%; max-width: 400px; padding: 25px; display: flex; flex-direction: column; gap: 15px; }
+  .modal-header { font-size: 14px; text-transform: uppercase; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="trips-container">
+  <div class="creation-panel">
+    <div class="panel-title">Create Trip</div>
+    <form id="tripForm" onsubmit="event.preventDefault();">
+      <div class="form-group"><label>Trip Code</label><input type="text" id="tripCode" class="form-control" required></div>
+      <div class="form-group"><label>Source</label><input type="text" id="tripSource" class="form-control" required></div>
+      <div class="form-group"><label>Destination</label><input type="text" id="tripDest" class="form-control" required></div>
+      <div class="form-group">
+        <label>Vehicle (Available Only)</label>
+        <select id="tripVehicle" class="form-control" required><option value="">Loading...</option></select>
+      </div>
+      <div class="form-group">
+        <label>Driver (Available Only)</label>
+        <select id="tripDriver" class="form-control" required><option value="">Loading...</option></select>
+      </div>
+      <div class="form-group"><label>Cargo Weight (KG)</label><input type="number" id="tripWeight" class="form-control" required></div>
+      <div class="form-group"><label>Planned Distance (KM)</label><input type="number" id="tripDistance" class="form-control" required></div>
+
+      <div style="display: flex; gap: 10px; margin-top: 10px;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('tripForm').reset()">Clear</button>
+        <button type="button" class="btn btn-primary" onclick="dispatchTrip()">Dispatch Trip</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="live-board-panel">
+    <div class="panel-title">Live Board</div>
+    <div id="liveBoardContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
+  </div>
+</div>
+
+<div class="modal" id="completeModal">
+  <div class="modal-content">
+    <div class="modal-header">Complete Trip & Log Fuel</div>
+    <input type="hidden" id="completeTripId">
+    <input type="hidden" id="completeVehicleId">
+    
+    <div class="form-group"><label>Final Odometer</label><input type="number" id="finalOdo" class="form-control" required></div>
+    <div class="form-group"><label>Fuel Consumed (Liters)</label><input type="number" id="fuelLiters" class="form-control" required></div>
+    <div class="form-group"><label>Total Fuel Cost</label><input type="number" id="fuelCost" class="form-control" required></div>
+    
+    <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px;">
+      <button class="btn btn-secondary" onclick="document.getElementById('completeModal').classList.remove('show')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitCompleteTrip()">Confirm Completion</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const token = localStorage.getItem('access_token');
+const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+
+let currentTrips = [];
+
+document.addEventListener('DOMContentLoaded', () => {
+    fetchDropdownData();
+    fetchTrips();
+});
+
+async function fetchDropdownData() {
+    // Fetch Available Vehicles
+    const vRes = await fetch('/api/vehicles', { headers });
+    const vData = await vRes.json();
+    const vSelect = document.getElementById('tripVehicle');
+    vSelect.innerHTML = '<option value="">Select a vehicle...</option>';
+    vData.data.vehicles.filter(v => v.status === 'Available').forEach(v => {
+        vSelect.innerHTML += `<option value="${v.id}">${v.vehicle_number} (Max: ${v.max_load_capacity}kg)</option>`;
+    });
+
+    // Fetch Available Drivers
+    const dRes = await fetch('/api/drivers', { headers });
+    const dData = await dRes.json();
+    const dSelect = document.getElementById('tripDriver');
+    dSelect.innerHTML = '<option value="">Select a driver...</option>';
+    dData.data.drivers.filter(d => d.driver_status === 'Available' && !d.license_expired).forEach(d => {
+        dSelect.innerHTML += `<option value="${d.id}">${d.full_name}</option>`;
+    });
+}
+
+async function fetchTrips() {
+    const res = await fetch('/api/trips', { headers });
+    const data = await res.json();
+    currentTrips = data.data.trips;
+    renderBoard();
+}
+
+async function dispatchTrip() {
+    const payload = {
+        trip_code: document.getElementById('tripCode').value,
+        source: document.getElementById('tripSource').value,
+        destination: document.getElementById('tripDest').value,
+        vehicle_id: document.getElementById('tripVehicle').value,
+        assigned_driver_id: document.getElementById('tripDriver').value,
+        cargo_weight: document.getElementById('tripWeight').value,
+        planned_distance: document.getElementById('tripDistance').value,
+        status: "Dispatched" // Triggers backend status change
+    };
+
+    const res = await fetch('/api/trips', { method: 'POST', headers, body: JSON.stringify(payload) });
+    if (res.ok) {
+        document.getElementById('tripForm').reset();
+        fetchTrips();
+        fetchDropdownData(); // Refresh dropdowns (removes dispatched assets)
+    } else {
+        const error = await res.json();
+        alert("Error: " + JSON.stringify(error.errors));
+    }
+}
+
+// Opens the modal for Step 6
+function openCompleteModal(tripId, vehicleId) {
+    document.getElementById('completeTripId').value = tripId;
+    document.getElementById('completeVehicleId').value = vehicleId;
+    document.getElementById('completeModal').classList.add('show');
+}
+
+// Submits Fuel Log, then Updates Trip (Steps 6 & 7)
+async function submitCompleteTrip() {
+    const tripId = document.getElementById('completeTripId').value;
+    const vehicleId = document.getElementById('completeVehicleId').value;
+    
+    // 1. Log Fuel
+    const fuelPayload = {
+        trip_id: tripId,
+        vehicle_id: vehicleId,
+        fuel_station: "Trip End Log",
+        fuel_date: new Date().toISOString().split('T')[0],
+        liters: document.getElementById('fuelLiters').value,
+        cost: document.getElementById('fuelCost').value,
+        odometer: document.getElementById('finalOdo').value
+    };
+    
+    await fetch('/api/fuel', { method: 'POST', headers, body: JSON.stringify(fuelPayload) });
+
+    // 2. Mark Trip as Completed (Backend automatically frees Driver & Vehicle)
+    const trip = currentTrips.find(t => t.id == tripId);
+    trip.status = 'Completed';
+    
+    await fetch(`/api/trips/${tripId}`, { method: 'PUT', headers, body: JSON.stringify(trip) });
+
+    document.getElementById('completeModal').classList.remove('show');
+    fetchTrips();
+    fetchDropdownData(); // Assets are now available again!
+}
+
+async function cancelTrip(tripId) {
+    const trip = currentTrips.find(t => t.id == tripId);
+    trip.status = 'Cancelled';
+    await fetch(`/api/trips/${tripId}`, { method: 'PUT', headers, body: JSON.stringify(trip) });
+    fetchTrips();
+    fetchDropdownData();
+}
+
+function renderBoard() {
+    const container = document.getElementById('liveBoardContainer');
+    container.innerHTML = '';
+
+    currentTrips.forEach(trip => {
+        let pillClass = trip.status === 'Dispatched' ? 'pill-dispatched' : (trip.status === 'Completed' ? 'pill-completed' : 'pill-draft');
+        if(trip.status === 'Cancelled') pillClass = 'pill-cancelled';
+
+        let actionHtml = '';
+        if (trip.status === 'Dispatched') {
+            actionHtml = `
+                <div class="board-actions">
+                    <button class="btn-mini" onclick="openCompleteModal('${trip.id}', '${trip.vehicle_id}')">Complete</button>
+                    <button class="btn-mini" onclick="cancelTrip('${trip.id}')">Cancel</button>
+                </div>
+            `;
+        }
+
+        container.innerHTML += `
+            <div class="trip-card">
+                <div>
+                    <div style="font-size: 11px; color: var(--text-muted);">${trip.trip_code}</div>
+                    <div style="font-weight: bold; font-size: 14px;">${trip.source} &rarr; ${trip.destination}</div>
+                    <div style="margin-top: 5px;"><span class="status-pill ${pillClass}">${trip.status}</span></div>
+                    ${actionHtml}
+                </div>
+                <div style="text-align: right; font-size: 12px; color: var(--text-muted);">
+                    <div>${trip.vehicle_name || 'Unassigned'}</div>
+                    <div>${trip.driver_name || 'Unassigned'}</div>
+                </div>
+            </div>
+        `;
+    });
+}
+</script>
+{% endblock %}
