@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TransitOps - Fuel & Expense Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <style>
+      :root {
+        --bg-deep: #0f172a;
+        --bg-secondary: #111827;
+        --bg-panel: rgba(15, 23, 42, 0.86);
+        --text-main: #f8fafc;
+        --text-muted: #cbd5e1;
+        --text-soft: #94a3b8;
+        --line: rgba(148, 163, 184, 0.22);
+        --accent: #f59e0b;
+        --accent-dark: #d97706;
+        --accent-soft: rgba(245, 158, 11, 0.16);
+        --success: #22c55e;
+        --danger: #ef4444;
+        --info: #38bdf8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: Inter, Segoe UI, Arial, sans-serif;
+        color: var(--text-main);
+        background: radial-gradient(circle at top left, rgba(245, 158, 11, 0.14), transparent 28%),
+          linear-gradient(135deg, #0f172a 0%, #111827 50%, #1e293b 100%);
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+        background-size: 42px 42px;
+        mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), transparent 86%);
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .app-shell {
+        position: relative;
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        padding: 24px 18px;
+        background: rgba(15, 23, 42, 0.78);
+        border-right: 1px solid var(--line);
+        backdrop-filter: blur(18px);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 30px;
+        color: var(--accent);
+        font-size: 1.45rem;
+        font-weight: 800;
+      }
+
+      .brand-icon {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+        border: 1px solid rgba(245, 158, 11, 0.28);
+        border-radius: 14px;
+        background: var(--accent-soft);
+      }
+
+      .nav-label {
+        margin: 20px 12px 10px;
+        color: var(--text-soft);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 12px;
+        margin-bottom: 7px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        color: var(--text-muted);
+        font-weight: 650;
+        transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      }
+
+      .nav-link i {
+        color: var(--text-soft);
+      }
+
+      .nav-link:hover,
+      .nav-link.active {
+        background: rgba(245, 158, 11, 0.12);
+        border-color: rgba(245, 158, 11, 0.24);
+        color: var(--text-main);
+      }
+
+      .nav-link:hover i,
+      .nav-link.active i {
+        color: var(--accent);
+      }
+
+      .content {
+        min-width: 0;
+        padding: 24px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 26px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: rgba(15, 23, 42, 0.64);
+        backdrop-filter: blur(18px);
+        box-shadow: 0 18px 60px rgba(0, 0, 0, 0.22);
+      }
+
+      .search-box {
+        position: relative;
+        flex: 1;
+        max-width: 520px;
+      }
+
+      .search-box i {
+        position: absolute;
+        top: 50%;
+        left: 14px;
+        color: var(--text-soft);
+        transform: translateY(-50%);
+      }
+
+      .search-box input,
+      .form-control,
+      .form-select {
+        min-height: 44px;
+        border: 1px solid #334155;
+        border-radius: 12px;
+        background: #111827;
+        color: var(--text-main);
+        box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.04), 0 0 18px rgba(245, 158, 11, 0.045);
+      }
+
+      .search-box input {
+        width: 100%;
+        padding: 10px 14px 10px 42px;
+      }
+
+      .form-control::placeholder {
+        color: #64748b;
+      }
+
+      .search-box input:focus,
+      .form-control:focus,
+      .form-select:focus {
+        border-color: var(--accent);
+        background: #111827;
+        color: var(--text-main);
+        box-shadow: 0 0 0 0.2rem rgba(245, 158, 11, 0.2), 0 0 24px rgba(245, 158, 11, 0.18);
+        outline: none;
+      }
+
+      .profile {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: fit-content;
+      }
+
+      .avatar {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        place-items: center;
+        border-radius: 14px;
+        background: var(--accent);
+        color: #111827;
+        font-weight: 800;
+      }
+
+      .page-title {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 22px;
+      }
+
+      .page-title h1 {
+        margin: 0 0 8px;
+        font-size: clamp(1.85rem, 3vw, 2.65rem);
+        font-weight: 850;
+        letter-spacing: 0;
+      }
+
+      .page-title p {
+        max-width: 760px;
+        margin: 0;
+        color: var(--text-muted);
+        line-height: 1.65;
+      }
+
+      .toolbar-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: end;
+      }
+
+      .btn-main,
+      .btn-soft {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        border-radius: 12px;
+        padding: 10px 16px;
+        font-weight: 750;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      }
+
+      .btn-main {
+        border: 0;
+        background: var(--accent);
+        color: #111827;
+      }
+
+      .btn-main:hover {
+        background: var(--accent-dark);
+        color: #111827;
+        box-shadow: 0 12px 26px rgba(245, 158, 11, 0.22);
+        transform: translateY(-1px);
+      }
+
+      .btn-soft {
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text-muted);
+      }
+
+      .btn-soft:hover {
+        border-color: rgba(245, 158, 11, 0.3);
+        background: rgba(245, 158, 11, 0.13);
+        color: var(--accent);
+        transform: translateY(-1px);
+      }
+
+      .section-grid {
+        display: grid;
+        gap: 18px;
+      }
+
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        margin-bottom: 22px;
+      }
+
+      .glass-card {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--bg-panel);
+        backdrop-filter: blur(18px);
+        box-shadow: 0 20px 58px rgba(0, 0, 0, 0.26);
+        animation: fadeIn 0.5s ease both;
+      }
+
+      .glass-card:hover {
+        transform: translateY(-2px);
+        transition: transform 0.2s ease, border-color 0.2s ease;
+        border-color: rgba(245, 158, 11, 0.28);
+      }
+
+      .kpi-card {
+        padding: 20px;
+      }
+
+      .kpi-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+
+      .icon-tile {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+        border-radius: 14px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        border: 1px solid rgba(245, 158, 11, 0.24);
+      }
+
+      .kpi-label {
+        color: var(--text-soft);
+        font-weight: 700;
+      }
+
+      .kpi-value {
+        margin: 0;
+        font-size: 1.85rem;
+        font-weight: 850;
+      }
+
+      .trend {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--success);
+        font-size: 0.86rem;
+        font-weight: 750;
+      }
+
+      .trend.danger {
+        color: var(--danger);
+      }
+
+      .card-header-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 20px 20px 0;
+      }
+
+      .card-title {
+        margin: 0;
+        font-size: 1.12rem;
+        font-weight: 800;
+      }
+
+      .card-subtitle {
+        margin: 4px 0 0;
+        color: var(--text-soft);
+        font-size: 0.92rem;
+      }
+
+      .filters {
+        display: grid;
+        grid-template-columns: 1.2fr repeat(3, 1fr) auto;
+        gap: 12px;
+        padding: 18px 20px 0;
+      }
+
+      .table-wrap {
+        margin: 18px 20px 20px;
+        overflow: auto;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 14px;
+      }
+
+      table {
+        min-width: 920px;
+        margin: 0 !important;
+        color: var(--text-muted) !important;
+      }
+
+      thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #111827 !important;
+        color: var(--text-main) !important;
+        border-bottom-color: rgba(148, 163, 184, 0.22) !important;
+        font-size: 0.78rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      tbody td {
+        border-color: rgba(148, 163, 184, 0.12) !important;
+        vertical-align: middle;
+        white-space: nowrap;
+      }
+
+      tbody tr {
+        transition: background 0.18s ease;
+      }
+
+      tbody tr:hover {
+        background: rgba(245, 158, 11, 0.08);
+      }
+
+      .badge-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        padding: 6px 10px;
+        font-size: 0.78rem;
+        font-weight: 800;
+      }
+
+      .approved {
+        background: rgba(34, 197, 94, 0.13);
+        color: var(--success);
+      }
+
+      .pending {
+        background: rgba(245, 158, 11, 0.13);
+        color: var(--accent);
+      }
+
+      .rejected {
+        background: rgba(239, 68, 68, 0.13);
+        color: var(--danger);
+      }
+
+      .icon-btn {
+        display: inline-grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text-soft);
+      }
+
+      .icon-btn:hover {
+        color: var(--accent);
+        border-color: rgba(245, 158, 11, 0.32);
+        background: rgba(245, 158, 11, 0.12);
+      }
+
+      .pagination-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 0 20px 20px;
+        color: var(--text-soft);
+      }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .vehicle-card {
+        padding: 20px;
+      }
+
+      .vehicle-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .vehicle-name {
+        margin: 0;
+        font-weight: 850;
+      }
+
+      .metric-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .metric-line {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        color: var(--text-soft);
+      }
+
+      .metric-line strong {
+        color: var(--text-main);
+      }
+
+      .progress {
+        height: 8px;
+        margin-top: 14px;
+        border-radius: 999px;
+        background: #334155;
+      }
+
+      .progress-bar {
+        background: linear-gradient(90deg, var(--accent), var(--success));
+      }
+
+      .analytics-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .chart-card {
+        padding: 20px;
+      }
+
+      .chart-box {
+        height: 280px;
+      }
+
+      .activity-list {
+        display: grid;
+        gap: 12px;
+        padding: 20px;
+      }
+
+      .activity-item {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px;
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.035);
+      }
+
+      .activity-item p {
+        margin: 0;
+        color: var(--text-muted);
+      }
+
+      .activity-item span {
+        color: var(--text-soft);
+        font-size: 0.84rem;
+      }
+
+      .auto-note {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 10px;
+        color: var(--info);
+        font-size: 0.9rem;
+        font-weight: 700;
+      }
+
+      .modal-content {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: #0f172a;
+        color: var(--text-main);
+      }
+
+      .modal-header,
+      .modal-footer {
+        border-color: rgba(148, 163, 184, 0.18);
+      }
+
+      .invalid-feedback {
+        color: #fca5a5;
+      }
+
+      .loading {
+        display: none;
+        width: 18px;
+        height: 18px;
+        border: 2px solid rgba(17, 24, 39, 0.32);
+        border-top-color: #111827;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      .is-loading .loading {
+        display: inline-block;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @media (max-width: 1180px) {
+        .app-shell {
+          grid-template-columns: 86px 1fr;
+        }
+
+        .sidebar {
+          padding: 18px 12px;
+        }
+
+        .brand span,
+        .nav-label,
+        .nav-link span {
+          display: none;
+        }
+
+        .brand {
+          justify-content: center;
+        }
+
+        .nav-link {
+          justify-content: center;
+        }
+
+        .kpi-grid,
+        .summary-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .filters {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 760px) {
+        .app-shell {
+          display: block;
+        }
+
+        .sidebar {
+          position: relative;
+          height: auto;
+          display: flex;
+          overflow-x: auto;
+          gap: 10px;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+
+        .brand {
+          min-width: 52px;
+          margin: 0;
+        }
+
+        .sidebar nav {
+          display: flex;
+          gap: 8px;
+        }
+
+        .nav-link {
+          min-width: 48px;
+          margin: 0;
+        }
+
+        .content {
+          padding: 18px;
+        }
+
+        .topbar,
+        .page-title,
+        .card-header-line {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .profile {
+          justify-content: space-between;
+        }
+
+        .kpi-grid,
+        .summary-grid,
+        .analytics-grid,
+        .filters {
+          grid-template-columns: 1fr;
+        }
+
+        .toolbar-actions {
+          justify-content: stretch;
+        }
+
+        .toolbar-actions .btn-main,
+        .toolbar-actions .btn-soft {
+          flex: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#">
+          <span class="brand-icon"><i class="bi bi-truck"></i></span>
+          <span>TransitOps</span>
+        </a>
+        <nav>
+          <div class="nav-label">Operations</div>
+          <a class="nav-link" href="#"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a>
+          <a class="nav-link" href="#"><i class="bi bi-bus-front"></i><span>Vehicles</span></a>
+          <a class="nav-link" href="#"><i class="bi bi-person-badge"></i><span>Drivers</span></a>
+          <a class="nav-link" href="#"><i class="bi bi-signpost-split"></i><span>Trips</span></a>
+          <a class="nav-link active" href="#"><i class="bi bi-fuel-pump"></i><span>Fuel & Expenses</span></a>
+          <div class="nav-label">Insights</div>
+          <a class="nav-link" href="#"><i class="bi bi-tools"></i><span>Maintenance</span></a>
+          <a class="nav-link" href="#"><i class="bi bi-graph-up-arrow"></i><span>Reports</span></a>
+          <a class="nav-link" href="#"><i class="bi bi-shield-check"></i><span>Compliance</span></a>
+        </nav>
+      </aside>
+
+      <main class="content">
+        <header class="topbar">
+          <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input id="globalSearch" type="search" placeholder="Search fuel logs, expenses, vehicles or trips">
+          </div>
+          <div class="toolbar-actions">
+            <button class="btn-soft" type="button" onclick="exportReport('pdf')"><i class="bi bi-filetype-pdf"></i>Export PDF</button>
+            <button class="btn-soft" type="button" onclick="exportReport('csv')"><i class="bi bi-download"></i>Download CSV</button>
+          </div>
+          <div class="profile">
+            <div class="text-end">
+              <div class="fw-bold">Anirban Admin</div>
+              <small class="text-secondary">Fleet Manager</small>
+            </div>
+            <div class="avatar">AA</div>
+          </div>
+        </header>
+
+        <section class="page-title">
+          <div>
+            <h1>Fuel & Expense Management</h1>
+            <p>Monitor fuel consumption, maintenance costs and operational expenses across your fleet.</p>
+            <div class="auto-note"><i class="bi bi-lightning-charge"></i>Operational cost and fuel efficiency update automatically from fuel and expense logs.</div>
+          </div>
+          <div class="toolbar-actions">
+            <button class="btn-main" type="button" data-bs-toggle="modal" data-bs-target="#fuelModal"><i class="bi bi-fuel-pump"></i>Log Fuel</button>
+            <button class="btn-soft" type="button" data-bs-toggle="modal" data-bs-target="#expenseModal"><i class="bi bi-receipt"></i>Add Expense</button>
+          </div>
+        </section>
+
+        <section class="kpi-grid">
+          <article class="glass-card kpi-card">
+            <div class="kpi-head">
+              <span class="icon-tile"><i class="bi bi-fuel-pump"></i></span>
+              <span class="trend"><i class="bi bi-arrow-up-right"></i>+8.4%</span>
+            </div>
+            <div class="kpi-label">Fuel Cost</div>
+            <h2 id="fuelCostKpi" class="kpi-value">$0</h2>
+            <small class="text-secondary">Today's change: +$420</small>
+          </article>
+          <article class="glass-card kpi-card">
+            <div class="kpi-head">
+              <span class="icon-tile"><i class="bi bi-tools"></i></span>
+              <span class="trend danger"><i class="bi bi-arrow-down-right"></i>-3.2%</span>
+            </div>
+            <div class="kpi-label">Maintenance Cost</div>
+            <h2 id="maintenanceCostKpi" class="kpi-value">$0</h2>
+            <small class="text-secondary">Today's change: -$180</small>
+          </article>
+          <article class="glass-card kpi-card">
+            <div class="kpi-head">
+              <span class="icon-tile"><i class="bi bi-cash-stack"></i></span>
+              <span class="trend"><i class="bi bi-arrow-up-right"></i>+5.1%</span>
+            </div>
+            <div class="kpi-label">Operational Cost</div>
+            <h2 id="operationalCostKpi" class="kpi-value">$0</h2>
+            <small class="text-secondary">Fuel cost + maintenance cost</small>
+          </article>
+          <article class="glass-card kpi-card">
+            <div class="kpi-head">
+              <span class="icon-tile"><i class="bi bi-speedometer"></i></span>
+              <span class="trend"><i class="bi bi-arrow-up-right"></i>+1.8%</span>
+            </div>
+            <div class="kpi-label">Fuel Efficiency</div>
+            <h2 id="fuelEfficiencyKpi" class="kpi-value">0 km/L</h2>
+            <small class="text-secondary">Distance travelled / fuel consumed</small>
+          </article>
+        </section>
+
+        <section class="section-grid">
+          <article class="glass-card">
+            <div class="card-header-line">
+              <div>
+                <h2 class="card-title">Fuel Logs</h2>
+                <p class="card-subtitle">Track liters, station, vehicle, trip, odometer and recorded cost.</p>
+              </div>
+              <button class="btn-main" type="button" data-bs-toggle="modal" data-bs-target="#fuelModal"><i class="bi bi-plus-lg"></i>Add Fuel</button>
+            </div>
+            <div class="filters">
+              <input id="fuelSearch" class="form-control" type="search" placeholder="Search fuel logs">
+              <input id="fuelDate" class="form-control" type="date">
+              <select id="fuelVehicleFilter" class="form-select">
+                <option value="">All Vehicles</option>
+              </select>
+              <select id="fuelStationFilter" class="form-select">
+                <option value="">All Stations</option>
+              </select>
+              <button class="btn-soft" type="button" onclick="resetFuelFilters()"><i class="bi bi-arrow-clockwise"></i>Reset</button>
+            </div>
+            <div class="table-wrap">
+              <table class="table table-dark table-hover align-middle" data-table="fuel">
+                <thead>
+                  <tr>
+                    <th data-key="vehicle">Vehicle</th>
+                    <th data-key="trip">Trip ID</th>
+                    <th data-key="station">Fuel Station</th>
+                    <th data-key="date">Date</th>
+                    <th data-key="liters">Liters</th>
+                    <th data-key="cost">Cost</th>
+                    <th data-key="odometer">Odometer</th>
+                    <th data-key="recordedBy">Recorded By</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="fuelTableBody"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar">
+              <span id="fuelCount">Showing 0 logs</span>
+              <div class="toolbar-actions">
+                <button class="btn-soft" type="button" onclick="changePage('fuel', -1)"><i class="bi bi-chevron-left"></i>Prev</button>
+                <button class="btn-soft" type="button" onclick="changePage('fuel', 1)">Next<i class="bi bi-chevron-right"></i></button>
+              </div>
+            </div>
+          </article>
+
+          <article class="glass-card">
+            <div class="card-header-line">
+              <div>
+                <h2 class="card-title">Expense Logs</h2>
+                <p class="card-subtitle">Manage toll, maintenance, parking, insurance, repair and miscellaneous expenses.</p>
+              </div>
+              <button class="btn-main" type="button" data-bs-toggle="modal" data-bs-target="#expenseModal"><i class="bi bi-plus-lg"></i>Add Expense</button>
+            </div>
+            <div class="filters">
+              <input id="expenseSearch" class="form-control" type="search" placeholder="Search expense logs">
+              <input id="expenseDate" class="form-control" type="date">
+              <select id="expenseVehicleFilter" class="form-select">
+                <option value="">All Vehicles</option>
+              </select>
+              <select id="expenseTypeFilter" class="form-select">
+                <option value="">All Expense Types</option>
+                <option>Toll</option>
+                <option>Maintenance</option>
+                <option>Parking</option>
+                <option>Insurance</option>
+                <option>Repair</option>
+                <option>Miscellaneous</option>
+              </select>
+              <button class="btn-soft" type="button" onclick="resetExpenseFilters()"><i class="bi bi-arrow-clockwise"></i>Reset</button>
+            </div>
+            <div class="table-wrap">
+              <table class="table table-dark table-hover align-middle" data-table="expense">
+                <thead>
+                  <tr>
+                    <th data-key="date">Date</th>
+                    <th data-key="vehicle">Vehicle</th>
+                    <th data-key="type">Expense Type</th>
+                    <th data-key="description">Description</th>
+                    <th data-key="amount">Amount</th>
+                    <th data-key="status">Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="expenseTableBody"></tbody>
+              </table>
+            </div>
+            <div class="pagination-bar">
+              <span id="expenseCount">Showing 0 expenses</span>
+              <div class="toolbar-actions">
+                <button class="btn-soft" type="button" onclick="changePage('expense', -1)"><i class="bi bi-chevron-left"></i>Prev</button>
+                <button class="btn-soft" type="button" onclick="changePage('expense', 1)">Next<i class="bi bi-chevron-right"></i></button>
+              </div>
+            </div>
+          </article>
+
+          <article class="glass-card">
+            <div class="card-header-line">
+              <div>
+                <h2 class="card-title">Vehicle Operational Cost Summary</h2>
+                <p class="card-subtitle">Automatically calculated totals, fuel efficiency and latest fueling status per vehicle.</p>
+              </div>
+            </div>
+            <div id="vehicleSummary" class="summary-grid p-3"></div>
+          </article>
+
+          <section class="analytics-grid">
+            <article class="glass-card chart-card">
+              <h2 class="card-title">Fuel Cost Trend</h2>
+              <p class="card-subtitle">Daily fuel spend across active vehicles.</p>
+              <div class="chart-box"><canvas id="fuelTrendChart"></canvas></div>
+            </article>
+            <article class="glass-card chart-card">
+              <h2 class="card-title">Expense Distribution</h2>
+              <p class="card-subtitle">Operational expense mix by category.</p>
+              <div class="chart-box"><canvas id="expenseDistributionChart"></canvas></div>
+            </article>
+            <article class="glass-card chart-card">
+              <h2 class="card-title">Vehicle-wise Operational Cost</h2>
+              <p class="card-subtitle">Fuel, maintenance and other expenses by vehicle.</p>
+              <div class="chart-box"><canvas id="vehicleCostChart"></canvas></div>
+            </article>
+            <article class="glass-card chart-card">
+              <h2 class="card-title">Fuel Efficiency Comparison</h2>
+              <p class="card-subtitle">Kilometers travelled per liter consumed.</p>
+              <div class="chart-box"><canvas id="efficiencyChart"></canvas></div>
+            </article>
+          </section>
+
+          <article class="glass-card">
+            <div class="card-header-line">
+              <div>
+                <h2 class="card-title">Recent Activity</h2>
+                <p class="card-subtitle">Latest fuel logs, expenses and maintenance updates.</p>
+              </div>
+            </div>
+            <div id="activityList" class="activity-list"></div>
+          </article>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal fade" id="fuelModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form id="fuelForm" class="modal-content needs-validation" novalidate>
+          <div class="modal-header">
+            <div>
+              <h5 class="modal-title fw-bold">Log Fuel</h5>
+              <small class="text-secondary">Fuel cost and efficiency are recalculated instantly.</small>
+            </div>
+            <button class="btn-close btn-close-white" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Vehicle</label>
+                <select id="fuelVehicle" class="form-select" required>
+                  <option value="">Select vehicle</option>
+                  <option>TRK-1024</option>
+                  <option>BUS-2210</option>
+                  <option>VAN-7781</option>
+                </select>
+                <div class="invalid-feedback">Select a vehicle.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Trip</label>
+                <input id="fuelTrip" class="form-control" placeholder="TRIP-3482" required>
+                <div class="invalid-feedback">Enter trip ID.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Date</label>
+                <input id="fuelDateInput" class="form-control" type="date" required>
+                <div class="invalid-feedback">Select date.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Fuel Station</label>
+                <input id="fuelStation" class="form-control" placeholder="Shell Central Depot" required>
+                <div class="invalid-feedback">Enter station name.</div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Liters</label>
+                <input id="fuelLiters" class="form-control" type="number" min="1" step="0.1" required>
+                <div class="invalid-feedback">Enter liters.</div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Fuel Cost</label>
+                <input id="fuelCost" class="form-control" type="number" min="1" step="0.01" required>
+                <div class="invalid-feedback">Enter fuel cost.</div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Odometer</label>
+                <input id="fuelOdometer" class="form-control" type="number" min="1" required>
+                <div class="invalid-feedback">Enter odometer.</div>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Remarks</label>
+                <textarea id="fuelRemarks" class="form-control" rows="3" placeholder="Optional remarks"></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn-soft" type="button" data-bs-dismiss="modal">Cancel</button>
+            <button id="saveFuelBtn" class="btn-main" type="submit"><span class="loading"></span>Save Fuel Log</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal fade" id="expenseModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form id="expenseForm" class="modal-content needs-validation" novalidate>
+          <div class="modal-header">
+            <div>
+              <h5 class="modal-title fw-bold">Add Expense</h5>
+              <small class="text-secondary">Maintenance and operational cost totals update automatically.</small>
+            </div>
+            <button class="btn-close btn-close-white" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Date</label>
+                <input id="expenseDateInput" class="form-control" type="date" required>
+                <div class="invalid-feedback">Select date.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Vehicle</label>
+                <select id="expenseVehicle" class="form-select" required>
+                  <option value="">Select vehicle</option>
+                  <option>TRK-1024</option>
+                  <option>BUS-2210</option>
+                  <option>VAN-7781</option>
+                </select>
+                <div class="invalid-feedback">Select a vehicle.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Expense Type</label>
+                <select id="expenseType" class="form-select" required>
+                  <option value="">Select type</option>
+                  <option>Toll</option>
+                  <option>Maintenance</option>
+                  <option>Parking</option>
+                  <option>Insurance</option>
+                  <option>Repair</option>
+                  <option>Miscellaneous</option>
+                </select>
+                <div class="invalid-feedback">Select expense type.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Amount</label>
+                <input id="expenseAmount" class="form-control" type="number" min="1" step="0.01" required>
+                <div class="invalid-feedback">Enter amount.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Status</label>
+                <select id="expenseStatus" class="form-select" required>
+                  <option>Approved</option>
+                  <option>Pending</option>
+                  <option>Rejected</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Description</label>
+                <textarea id="expenseDescription" class="form-control" rows="3" placeholder="Brief expense description" required></textarea>
+                <div class="invalid-feedback">Enter description.</div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn-soft" type="button" data-bs-dismiss="modal">Cancel</button>
+            <button id="saveExpenseBtn" class="btn-main" type="submit"><span class="loading"></span>Save Expense</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+      const pageSize = 5;
+      const state = {
+        fuelPage: 1,
+        expensePage: 1,
+        fuelSort: { key: 'date', direction: -1 },
+        expenseSort: { key: 'date', direction: -1 }
+      };
+
+      const fuelLogs = [
+        { vehicle: 'TRK-1024', trip: 'TRIP-3482', station: 'Shell Central Depot', date: '2026-07-12', liters: 84, cost: 612, odometer: 48210, recordedBy: 'A. Sen', remarks: 'Full tank before interstate dispatch' },
+        { vehicle: 'BUS-2210', trip: 'TRIP-3476', station: 'HP Transit Plaza', date: '2026-07-11', liters: 126, cost: 908, odometer: 76480, recordedBy: 'M. Das', remarks: 'Route B morning schedule' },
+        { vehicle: 'VAN-7781', trip: 'TRIP-3469', station: 'IndianOil Hub 4', date: '2026-07-10', liters: 48, cost: 348, odometer: 29830, recordedBy: 'R. Roy', remarks: 'Urban delivery cycle' },
+        { vehicle: 'TRK-1024', trip: 'TRIP-3461', station: 'Reliance Fleet Fuel', date: '2026-07-09', liters: 79, cost: 574, odometer: 47660, recordedBy: 'A. Sen', remarks: 'Night haul refuel' },
+        { vehicle: 'BUS-2210', trip: 'TRIP-3458', station: 'Shell Central Depot', date: '2026-07-08', liters: 118, cost: 851, odometer: 75760, recordedBy: 'M. Das', remarks: 'Airport shuttle block' },
+        { vehicle: 'VAN-7781', trip: 'TRIP-3451', station: 'HP Transit Plaza', date: '2026-07-07', liters: 45, cost: 326, odometer: 29470, recordedBy: 'R. Roy', remarks: 'Short-haul city route' }
+      ];
+
+      const expenses = [
+        { date: '2026-07-12', vehicle: 'TRK-1024', type: 'Maintenance', description: 'Brake pad inspection and replacement', amount: 780, status: 'Approved' },
+        { date: '2026-07-11', vehicle: 'BUS-2210', type: 'Toll', description: 'Airport expressway tolls', amount: 142, status: 'Approved' },
+        { date: '2026-07-10', vehicle: 'VAN-7781', type: 'Parking', description: 'Distribution center parking', amount: 56, status: 'Pending' },
+        { date: '2026-07-09', vehicle: 'TRK-1024', type: 'Repair', description: 'Tail lamp wiring repair', amount: 245, status: 'Approved' },
+        { date: '2026-07-08', vehicle: 'BUS-2210', type: 'Insurance', description: 'Monthly insurance allocation', amount: 430, status: 'Pending' },
+        { date: '2026-07-07', vehicle: 'VAN-7781', type: 'Miscellaneous', description: 'Driver route supplies', amount: 38, status: 'Rejected' }
+      ];
+
+      const vehicleDistance = {
+        'TRK-1024': 1160,
+        'BUS-2210': 1420,
+        'VAN-7781': 720
+      };
+
+      const charts = {};
+
+      function total(items, key) {
+        return items.reduce((sum, item) => sum + Number(item[key] || 0), 0);
+      }
+
+      function vehicleList() {
+        return [...new Set([...fuelLogs.map(log => log.vehicle), ...expenses.map(expense => expense.vehicle)])];
+      }
+
+      function maintenanceCost() {
+        return expenses
+          .filter(expense => ['Maintenance', 'Repair'].includes(expense.type) && expense.status !== 'Rejected')
+          .reduce((sum, expense) => sum + expense.amount, 0);
+      }
+
+      function otherExpenseCost() {
+        return expenses
+          .filter(expense => !['Maintenance', 'Repair'].includes(expense.type) && expense.status !== 'Rejected')
+          .reduce((sum, expense) => sum + expense.amount, 0);
+      }
+
+      function fuelEfficiency(vehicle) {
+        const liters = fuelLogs.filter(log => !vehicle || log.vehicle === vehicle).reduce((sum, log) => sum + log.liters, 0);
+        const distance = vehicle ? vehicleDistance[vehicle] || 0 : Object.values(vehicleDistance).reduce((sum, value) => sum + value, 0);
+        return liters ? distance / liters : 0;
+      }
+
+      function operationalCost(vehicle) {
+        const fuelCost = fuelLogs.filter(log => !vehicle || log.vehicle === vehicle).reduce((sum, log) => sum + log.cost, 0);
+        const maintCost = expenses
+          .filter(expense => (!vehicle || expense.vehicle === vehicle) && ['Maintenance', 'Repair'].includes(expense.type) && expense.status !== 'Rejected')
+          .reduce((sum, expense) => sum + expense.amount, 0);
+        return fuelCost + maintCost;
+      }
+
+      function renderKpis() {
+        const fuelCost = total(fuelLogs, 'cost');
+        const maintCost = maintenanceCost();
+        document.getElementById('fuelCostKpi').innerText = currency.format(fuelCost);
+        document.getElementById('maintenanceCostKpi').innerText = currency.format(maintCost);
+        document.getElementById('operationalCostKpi').innerText = currency.format(fuelCost + maintCost);
+        document.getElementById('fuelEfficiencyKpi').innerText = `${fuelEfficiency().toFixed(1)} km/L`;
+      }
+
+      function populateFilters() {
+        const vehicles = vehicleList();
+        ['fuelVehicleFilter', 'expenseVehicleFilter'].forEach(id => {
+          const select = document.getElementById(id);
+          const current = select.value;
+          select.innerHTML = '<option value="">All Vehicles</option>' + vehicles.map(vehicle => `<option>${vehicle}</option>`).join('');
+          select.value = current;
+        });
+
+        const stations = [...new Set(fuelLogs.map(log => log.station))];
+        const stationSelect = document.getElementById('fuelStationFilter');
+        const currentStation = stationSelect.value;
+        stationSelect.innerHTML = '<option value="">All Stations</option>' + stations.map(station => `<option>${station}</option>`).join('');
+        stationSelect.value = currentStation;
+      }
+
+      function applyFuelFilters() {
+        const search = document.getElementById('fuelSearch').value.toLowerCase();
+        const global = document.getElementById('globalSearch').value.toLowerCase();
+        const date = document.getElementById('fuelDate').value;
+        const vehicle = document.getElementById('fuelVehicleFilter').value;
+        const station = document.getElementById('fuelStationFilter').value;
+        const query = `${search} ${global}`.trim();
+        return fuelLogs.filter(log => {
+          const haystack = Object.values(log).join(' ').toLowerCase();
+          return (!query || haystack.includes(query))
+            && (!date || log.date === date)
+            && (!vehicle || log.vehicle === vehicle)
+            && (!station || log.station === station);
+        });
+      }
+
+      function applyExpenseFilters() {
+        const search = document.getElementById('expenseSearch').value.toLowerCase();
+        const global = document.getElementById('globalSearch').value.toLowerCase();
+        const date = document.getElementById('expenseDate').value;
+        const vehicle = document.getElementById('expenseVehicleFilter').value;
+        const type = document.getElementById('expenseTypeFilter').value;
+        const query = `${search} ${global}`.trim();
+        return expenses.filter(expense => {
+          const haystack = Object.values(expense).join(' ').toLowerCase();
+          return (!query || haystack.includes(query))
+            && (!date || expense.date === date)
+            && (!vehicle || expense.vehicle === vehicle)
+            && (!type || expense.type === type);
+        });
+      }
+
+      function sortRows(rows, sort) {
+        return [...rows].sort((a, b) => {
+          const left = a[sort.key];
+          const right = b[sort.key];
+          if (typeof left === 'number') return (left - right) * sort.direction;
+          return String(left).localeCompare(String(right)) * sort.direction;
+        });
+      }
+
+      function pageRows(rows, page) {
+        return rows.slice((page - 1) * pageSize, page * pageSize);
+      }
+
+      function renderFuelTable() {
+        const rows = sortRows(applyFuelFilters(), state.fuelSort);
+        const maxPage = Math.max(1, Math.ceil(rows.length / pageSize));
+        state.fuelPage = Math.min(state.fuelPage, maxPage);
+        document.getElementById('fuelTableBody').innerHTML = pageRows(rows, state.fuelPage).map((log, index) => `
+          <tr>
+            <td class="fw-bold text-light">${log.vehicle}</td>
+            <td>${log.trip}</td>
+            <td>${log.station}</td>
+            <td>${log.date}</td>
+            <td>${log.liters.toFixed(1)} L</td>
+            <td class="text-light fw-bold">${currency.format(log.cost)}</td>
+            <td>${log.odometer.toLocaleString()} km</td>
+            <td>${log.recordedBy}</td>
+            <td>
+              <button class="icon-btn" type="button" title="View"><i class="bi bi-eye"></i></button>
+              <button class="icon-btn" type="button" title="Edit"><i class="bi bi-pencil"></i></button>
+              <button class="icon-btn" type="button" title="Remove" onclick="removeFuel(${index})"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>
+        `).join('');
+        document.getElementById('fuelCount').innerText = `Showing ${rows.length} fuel logs`;
+      }
+
+      function renderExpenseTable() {
+        const rows = sortRows(applyExpenseFilters(), state.expenseSort);
+        const maxPage = Math.max(1, Math.ceil(rows.length / pageSize));
+        state.expensePage = Math.min(state.expensePage, maxPage);
+        document.getElementById('expenseTableBody').innerHTML = pageRows(rows, state.expensePage).map((expense, index) => `
+          <tr>
+            <td>${expense.date}</td>
+            <td class="fw-bold text-light">${expense.vehicle}</td>
+            <td>${expense.type}</td>
+            <td>${expense.description}</td>
+            <td class="text-light fw-bold">${currency.format(expense.amount)}</td>
+            <td><span class="badge-status ${expense.status.toLowerCase()}"><i class="bi bi-circle-fill"></i>${expense.status}</span></td>
+            <td>
+              <button class="icon-btn" type="button" title="View"><i class="bi bi-eye"></i></button>
+              <button class="icon-btn" type="button" title="Edit"><i class="bi bi-pencil"></i></button>
+              <button class="icon-btn" type="button" title="Remove" onclick="removeExpense(${index})"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>
+        `).join('');
+        document.getElementById('expenseCount').innerText = `Showing ${rows.length} expenses`;
+      }
+
+      function renderVehicleSummary() {
+        document.getElementById('vehicleSummary').innerHTML = vehicleList().map(vehicle => {
+          const fuelCost = fuelLogs.filter(log => log.vehicle === vehicle).reduce((sum, log) => sum + log.cost, 0);
+          const maintCost = expenses.filter(expense => expense.vehicle === vehicle && ['Maintenance', 'Repair'].includes(expense.type) && expense.status !== 'Rejected').reduce((sum, expense) => sum + expense.amount, 0);
+          const otherCost = expenses.filter(expense => expense.vehicle === vehicle && !['Maintenance', 'Repair'].includes(expense.type) && expense.status !== 'Rejected').reduce((sum, expense) => sum + expense.amount, 0);
+          const lastFuel = fuelLogs.filter(log => log.vehicle === vehicle).sort((a, b) => b.date.localeCompare(a.date))[0]?.date || 'No logs';
+          const efficiency = fuelEfficiency(vehicle);
+          const score = Math.min(100, Math.round((efficiency / 8) * 100));
+          return `
+            <article class="glass-card vehicle-card">
+              <div class="vehicle-head">
+                <div>
+                  <h3 class="vehicle-name">${vehicle}</h3>
+                  <small class="text-secondary">Last fuel date: ${lastFuel}</small>
+                </div>
+                <span class="icon-tile"><i class="bi bi-truck-front"></i></span>
+              </div>
+              <div class="metric-list">
+                <div class="metric-line"><span>Fuel Cost</span><strong>${currency.format(fuelCost)}</strong></div>
+                <div class="metric-line"><span>Maintenance Cost</span><strong>${currency.format(maintCost)}</strong></div>
+                <div class="metric-line"><span>Other Expenses</span><strong>${currency.format(otherCost)}</strong></div>
+                <div class="metric-line"><span>Operational Cost</span><strong>${currency.format(fuelCost + maintCost)}</strong></div>
+                <div class="metric-line"><span>Fuel Efficiency</span><strong>${efficiency.toFixed(1)} km/L</strong></div>
+              </div>
+              <div class="progress" title="Efficiency score">
+                <div class="progress-bar" style="width:${score}%"></div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function chartOptions() {
+        return {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#CBD5E1', boxWidth: 12 } }
+          },
+          scales: {
+            x: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(148,163,184,.12)' } },
+            y: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(148,163,184,.12)' } }
+          }
+        };
+      }
+
+      function upsertChart(id, config) {
+        if (charts[id]) charts[id].destroy();
+        charts[id] = new Chart(document.getElementById(id), config);
+      }
+
+      function renderCharts() {
+        const dates = [...new Set(fuelLogs.map(log => log.date))].sort();
+        upsertChart('fuelTrendChart', {
+          type: 'line',
+          data: {
+            labels: dates,
+            datasets: [{
+              label: 'Fuel Cost',
+              data: dates.map(date => fuelLogs.filter(log => log.date === date).reduce((sum, log) => sum + log.cost, 0)),
+              borderColor: '#F59E0B',
+              backgroundColor: 'rgba(245,158,11,.16)',
+              fill: true,
+              tension: 0.38
+            }]
+          },
+          options: chartOptions()
+        });
+
+        const expenseTypes = ['Toll', 'Maintenance', 'Parking', 'Insurance', 'Repair', 'Miscellaneous'];
+        upsertChart('expenseDistributionChart', {
+          type: 'doughnut',
+          data: {
+            labels: expenseTypes,
+            datasets: [{
+              data: expenseTypes.map(type => expenses.filter(expense => expense.type === type && expense.status !== 'Rejected').reduce((sum, expense) => sum + expense.amount, 0)),
+              backgroundColor: ['#F59E0B', '#38BDF8', '#22C55E', '#A78BFA', '#EF4444', '#94A3B8'],
+              borderColor: '#0F172A'
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#CBD5E1' } } } }
+        });
+
+        const vehicles = vehicleList();
+        upsertChart('vehicleCostChart', {
+          type: 'bar',
+          data: {
+            labels: vehicles,
+            datasets: [{
+              label: 'Operational Cost',
+              data: vehicles.map(vehicle => operationalCost(vehicle)),
+              backgroundColor: 'rgba(245,158,11,.72)',
+              borderRadius: 8
+            }]
+          },
+          options: chartOptions()
+        });
+
+        upsertChart('efficiencyChart', {
+          type: 'bar',
+          data: {
+            labels: vehicles,
+            datasets: [{
+              label: 'km/L',
+              data: vehicles.map(vehicle => Number(fuelEfficiency(vehicle).toFixed(1))),
+              backgroundColor: 'rgba(56,189,248,.72)',
+              borderRadius: 8
+            }]
+          },
+          options: chartOptions()
+        });
+      }
+
+      function renderActivity() {
+        const items = [
+          ...fuelLogs.slice(0, 3).map(log => ({ icon: 'bi-fuel-pump', text: `${log.vehicle} logged ${log.liters} L at ${log.station}`, time: log.date })),
+          ...expenses.slice(0, 3).map(expense => ({ icon: 'bi-receipt', text: `${expense.type} expense ${currency.format(expense.amount)} for ${expense.vehicle}`, time: expense.date })),
+          { icon: 'bi-tools', text: 'Maintenance cost refreshed in operational summary', time: 'Auto updated' }
+        ];
+        document.getElementById('activityList').innerHTML = items.map(item => `
+          <div class="activity-item">
+            <span class="icon-tile"><i class="bi ${item.icon}"></i></span>
+            <div>
+              <p>${item.text}</p>
+              <span>${item.time}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderAll() {
+        populateFilters();
+        renderKpis();
+        renderFuelTable();
+        renderExpenseTable();
+        renderVehicleSummary();
+        renderCharts();
+        renderActivity();
+      }
+
+      function resetFuelFilters() {
+        ['fuelSearch', 'fuelDate', 'fuelVehicleFilter', 'fuelStationFilter'].forEach(id => document.getElementById(id).value = '');
+        state.fuelPage = 1;
+        renderFuelTable();
+      }
+
+      function resetExpenseFilters() {
+        ['expenseSearch', 'expenseDate', 'expenseVehicleFilter', 'expenseTypeFilter'].forEach(id => document.getElementById(id).value = '');
+        state.expensePage = 1;
+        renderExpenseTable();
+      }
+
+      function changePage(type, direction) {
+        if (type === 'fuel') {
+          const maxPage = Math.max(1, Math.ceil(applyFuelFilters().length / pageSize));
+          state.fuelPage = Math.min(maxPage, Math.max(1, state.fuelPage + direction));
+          renderFuelTable();
+        } else {
+          const maxPage = Math.max(1, Math.ceil(applyExpenseFilters().length / pageSize));
+          state.expensePage = Math.min(maxPage, Math.max(1, state.expensePage + direction));
+          renderExpenseTable();
+        }
+      }
+
+      function removeFuel(index) {
+        fuelLogs.splice(index, 1);
+        renderAll();
+      }
+
+      function removeExpense(index) {
+        expenses.splice(index, 1);
+        renderAll();
+      }
+
+      function exportReport(type) {
+        const message = type === 'pdf' ? 'PDF export queued for Fuel & Expense report.' : 'CSV download prepared for Fuel & Expense logs.';
+        alert(message);
+      }
+
+      function sortTable(type, key) {
+        const sort = type === 'fuel' ? state.fuelSort : state.expenseSort;
+        if (sort.key === key) sort.direction *= -1;
+        else {
+          sort.key = key;
+          sort.direction = 1;
+        }
+        type === 'fuel' ? renderFuelTable() : renderExpenseTable();
+      }
+
+      function today() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      document.querySelectorAll('[data-table="fuel"] th[data-key]').forEach(th => th.addEventListener('click', () => sortTable('fuel', th.dataset.key)));
+      document.querySelectorAll('[data-table="expense"] th[data-key]').forEach(th => th.addEventListener('click', () => sortTable('expense', th.dataset.key)));
+
+      ['globalSearch', 'fuelSearch', 'fuelDate', 'fuelVehicleFilter', 'fuelStationFilter'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          state.fuelPage = 1;
+          renderFuelTable();
+        });
+      });
+
+      ['globalSearch', 'expenseSearch', 'expenseDate', 'expenseVehicleFilter', 'expenseTypeFilter'].forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          state.expensePage = 1;
+          renderExpenseTable();
+        });
+      });
+
+      document.getElementById('fuelForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.checkValidity()) {
+          form.classList.add('was-validated');
+          return;
+        }
+        const button = document.getElementById('saveFuelBtn');
+        button.classList.add('is-loading');
+        setTimeout(() => {
+          fuelLogs.unshift({
+            vehicle: document.getElementById('fuelVehicle').value,
+            trip: document.getElementById('fuelTrip').value,
+            station: document.getElementById('fuelStation').value,
+            date: document.getElementById('fuelDateInput').value,
+            liters: Number(document.getElementById('fuelLiters').value),
+            cost: Number(document.getElementById('fuelCost').value),
+            odometer: Number(document.getElementById('fuelOdometer').value),
+            recordedBy: 'A. Admin',
+            remarks: document.getElementById('fuelRemarks').value
+          });
+          button.classList.remove('is-loading');
+          form.reset();
+          form.classList.remove('was-validated');
+          bootstrap.Modal.getInstance(document.getElementById('fuelModal')).hide();
+          renderAll();
+        }, 400);
+      });
+
+      document.getElementById('expenseForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.checkValidity()) {
+          form.classList.add('was-validated');
+          return;
+        }
+        const button = document.getElementById('saveExpenseBtn');
+        button.classList.add('is-loading');
+        setTimeout(() => {
+          expenses.unshift({
+            date: document.getElementById('expenseDateInput').value,
+            vehicle: document.getElementById('expenseVehicle').value,
+            type: document.getElementById('expenseType').value,
+            description: document.getElementById('expenseDescription').value,
+            amount: Number(document.getElementById('expenseAmount').value),
+            status: document.getElementById('expenseStatus').value
+          });
+          button.classList.remove('is-loading');
+          form.reset();
+          form.classList.remove('was-validated');
+          bootstrap.Modal.getInstance(document.getElementById('expenseModal')).hide();
+          renderAll();
+        }, 400);
+      });
+
+      document.getElementById('fuelDateInput').value = today();
+      document.getElementById('expenseDateInput').value = today();
+      renderAll();
+    </script>
+  </body>
+</html>
