@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>TransitOps | Driver Management</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    background:#111827;
+    color:white;
+}
+
+/* Sidebar */
+.sidebar{
+    position:fixed;
+    left:0;
+    top:0;
+    width:250px;
+    height:100vh;
+    background:#1F2937;
+    padding-top:25px;
+}
+
+.sidebar h3{
+    text-align:center;
+    margin-bottom:35px;
+    font-weight:bold;
+}
+
+.sidebar a{
+    display:block;
+    color:#ddd;
+    text-decoration:none;
+    padding:15px 25px;
+    transition:.3s;
+}
+
+.sidebar a:hover,
+.sidebar a.active{
+    background:#3B82F6;
+    color:white;
+}
+
+/* Main */
+.main{
+    margin-left:250px;
+    padding:30px;
+}
+
+/* Header */
+.page-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:30px;
+}
+
+.page-header h2{
+    font-weight:700;
+}
+
+/* Search */
+.toolbar{
+    background:#1F2937;
+    border-radius:12px;
+    padding:20px;
+    margin-bottom:25px;
+}
+
+.table{
+    color:white;
+}
+
+.table thead{
+    background:#374151;
+}
+
+.table td,
+.table th{
+    vertical-align:middle;
+}
+
+.card-dark{
+    background:#1F2937;
+    border:none;
+    border-radius:15px;
+}
+
+.btn-primary{
+    background:#3B82F6;
+    border:none;
+}
+
+.btn-primary:hover{
+    background:#2563EB;
+}
+
+.badge{
+    font-size:14px;
+}
+
+.modal-content{
+    background:#1F2937;
+    color:white;
+}
+
+.form-control,
+.form-select{
+    background:#111827;
+    color:white;
+    border:1px solid #444;
+}
+
+.form-control:focus,
+.form-select:focus{
+    background:#111827;
+    color:white;
+    box-shadow:none;
+    border-color:#3B82F6;
+}
+
+.table-responsive{
+    border-radius:12px;
+}
+
+.action-btn{
+    margin-right:5px;
+}
+
+@media(max-width:992px){
+    .sidebar{
+        width:70px;
+    }
+    
+    .sidebar h3{
+        display:none;
+    }
+    
+    .sidebar a span{
+        display:none;
+    }
+    
+    .main{
+        margin-left:70px;
+    }
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="sidebar">
+
+    <h3>TransitOps</h3>
+
+    <a href="#">
+    <i class="bi bi-speedometer2"></i>
+    <span> Dashboard</span>
+    </a>
+
+    <a href="#">
+    <i class="bi bi-truck"></i>
+    <span> Vehicles</span>
+    </a>
+
+    <a class="active" href="#">
+    <i class="bi bi-person-vcard"></i>
+    <span> Drivers</span>
+    </a>
+
+    <a href="#">
+    <i class="bi bi-map"></i>
+    <span> Trips</span>
+    </a>
+
+    <a href="#">
+    <i class="bi bi-tools"></i>
+    <span> Maintenance</span>
+    </a>
+
+    <a href="#">
+    <i class="bi bi-fuel-pump"></i>
+    <span> Fuel</span>
+    </a>
+
+    <a href="#">
+    <i class="bi bi-graph-up"></i>
+    <span> Reports</span>
+    </a>
+
+    <a href="#">
+    <i class="bi bi-box-arrow-right"></i>
+    <span> Logout</span>
+    </a>
+
+</div>
+
+<div class="main">
+
+    <div class="page-header">
+
+        <h2>
+        <i class="bi bi-person-vcard-fill"></i>
+        Driver Management
+        </h2>
+
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#driverModal">
+            <i class="bi bi-plus-circle"></i>
+            Add Driver
+        </button>
+
+    </div>
+
+    <div class="toolbar">
+
+        <div class="row g-3">
+
+            <div class="col-md-6">
+                <input type="text" id="searchInput" class="form-control" placeholder="Search by Name or License Number">
+            </div>
+
+            <div class="col-md-4">
+                <select id="statusFilter" class="form-select">
+                    <option value="All">All Status</option>
+                    <option>Available</option>
+                    <option>On Trip</option>
+                    <option>Off Duty</option>
+                    <option>Suspended</option>
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <button class="btn btn-success w-100" onclick="loadDrivers()">
+                    Refresh
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="card card-dark">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>License</th>
+                            <th>Category</th>
+                            <th>Expiry</th>
+                            <th>Contact</th>
+                            <th>Safety</th>
+                            <th>Status</th>
+                            <th width="170">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="driverTable">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="modal fade" id="driverModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header border-0">
+                <h4 class="modal-title">
+                    <i class="bi bi-person-plus-fill"></i>
+                    <span id="modalTitle">Add Driver</span>
+                </h4>
+
+                <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <form id="driverForm">
+
+                    <input type="hidden" id="driverId">
+
+                    <div class="row">
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Driver Name</label>
+                            <input type="text" id="name" class="form-control" placeholder="Enter Driver Name" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">License Number</label>
+                            <input type="text" id="license" class="form-control" placeholder="License Number" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">License Category</label>
+                            <select id="category" class="form-select">
+                                <option>LMV</option>
+                                <option>HMV</option>
+                                <option>MCWG</option>
+                                <option>Transport</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">License Expiry</label>
+                            <input type="date" id="expiry" class="form-control">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Contact Number</label>
+                            <input type="text" id="contact" class="form-control" maxlength="10" placeholder="9876543210">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Safety Score</label>
+                            <input type="number" id="score" min="0" max="100" class="form-control">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status</label>
+                            <select id="status" class="form-select">
+                                <option>Available</option>
+                                <option>On Trip</option>
+                                <option>Off Duty</option>
+                                <option>Suspended</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+            <div class="modal-footer border-0">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary" onclick="saveDriver()">
+                    <i class="bi bi-check-circle-fill"></i>
+                    Save Driver
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header border-0">
+                <h4 class="modal-title text-danger">
+                    <i class="bi bi-trash-fill"></i>
+                    Delete Driver
+                </h4>
+            </div>
+
+            <div class="modal-body text-center">
+                <h5>Are you sure you want to delete this driver?</h5>
+                <p class="text-secondary">This action cannot be undone.</p>
+            </div>
+
+            <div class="modal-footer border-0">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ===========================
+// TransitOps Driver Management
+// ===========================
+
+let drivers = [
+    {
+        id: 1,
+        name: "Alex Johnson",
+        license: "WB123456",
+        category: "LMV",
+        expiry: "2028-05-20",
+        contact: "9876543210",
+        score: 96,
+        status: "Available"
+    },
+    {
+        id: 2,
+        name: "John Smith",
+        license: "WB654321",
+        category: "HMV",
+        expiry: "2027-08-15",
+        contact: "9123456780",
+        score: 89,
+        status: "On Trip"
+    },
+    {
+        id: 3,
+        name: "David Miller",
+        license: "WB789456",
+        category: "Transport",
+        expiry: "2026-11-18",
+        contact: "9988776655",
+        score: 81,
+        status: "Off Duty"
+    },
+    {
+        id: 4,
+        name: "Robert Wilson",
+        license: "WB951753",
+        category: "LMV",
+        expiry: "2025-12-10",
+        contact: "9001122334",
+        score: 67,
+        status: "Suspended"
+    }
+];
+
+let editId = null;
+let deleteId = null;
+
+window.onload = () => {
+    renderDrivers();
+
+    document
+        .getElementById("searchInput")
+        .addEventListener("keyup", filterDrivers);
+
+    document
+        .getElementById("statusFilter")
+        .addEventListener("change", filterDrivers);
+};
+
+// ======================
+// Render Table
+// ======================
+
+function renderDrivers(data = drivers) {
+
+    const table = document.getElementById("driverTable");
+    table.innerHTML = "";
+
+    data.forEach((driver, index) => {
+        table.innerHTML += `
+        <tr>
+            <td>${index + 1}</td>
+            <td>${driver.name}</td>
+            <td>${driver.license}</td>
+            <td>${driver.category}</td>
+            <td>${driver.expiry}</td>
+            <td>${driver.contact}</td>
+            <td>${driver.score}</td>
+            <td>${statusBadge(driver.status)}</td>
+            <td>
+                <button class="btn btn-warning btn-sm me-2" onclick="editDriver(${driver.id})">
+                    <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-danger btn-sm" onclick="deleteDriver(${driver.id})">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        </tr>
+        `;
+    });
+
+}
+
+// ======================
+
+function statusBadge(status){
+    switch(status){
+        case "Available":
+            return `<span class="badge bg-success">${status}</span>`;
+        case "On Trip":
+            return `<span class="badge bg-primary">${status}</span>`;
+        case "Off Duty":
+            return `<span class="badge bg-warning text-dark">${status}</span>`;
+        case "Suspended":
+            return `<span class="badge bg-danger">${status}</span>`;
+        default:
+            return status;
+    }
+}
+
+// ======================
+// Save Driver
+// ======================
+
+function saveDriver(){
+    const name=document.getElementById("name").value.trim();
+    const license=document.getElementById("license").value.trim();
+    const category=document.getElementById("category").value;
+    const expiry=document.getElementById("expiry").value;
+    const contact=document.getElementById("contact").value.trim();
+    const score=parseInt(document.getElementById("score").value);
+    const status=document.getElementById("status").value;
+
+    if(name===""){
+        alert("Driver Name Required");
+        return;
+    }
+
+    if(license===""){
+        alert("License Required");
+        return;
+    }
+
+    if(contact.length!==10){
+        alert("Contact Number must be 10 digits");
+        return;
+    }
+
+    if(score<0 || score>100){
+        alert("Safety Score must be between 0-100");
+        return;
+    }
+
+    if(editId===null){
+        drivers.push({
+            id:Date.now(),
+            name,
+            license,
+            category,
+            expiry,
+            contact,
+            score,
+            status
+        });
+    }else{
+        const driver=drivers.find(d=>d.id===editId);
+        driver.name=name;
+        driver.license=license;
+        driver.category=category;
+        driver.expiry=expiry;
+        driver.contact=contact;
+        driver.score=score;
+        driver.status=status;
+    }
+
+    bootstrap.Modal.getInstance(document.getElementById("driverModal")).hide();
+    clearForm();
+    renderDrivers();
+}
+
+// ======================
+
+function editDriver(id){
+    editId=id;
+    const driver=drivers.find(d=>d.id===id);
+
+    document.getElementById("modalTitle").innerHTML="Edit Driver";
+
+    document.getElementById("name").value=driver.name;
+    document.getElementById("license").value=driver.license;
+    document.getElementById("category").value=driver.category;
+    document.getElementById("expiry").value=driver.expiry;
+    document.getElementById("contact").value=driver.contact;
+    document.getElementById("score").value=driver.score;
+    document.getElementById("status").value=driver.status;
+
+    new bootstrap.Modal(document.getElementById("driverModal")).show();
+}
+
+// ======================
+
+function deleteDriver(id){
+    deleteId=id;
+    new bootstrap.Modal(document.getElementById("deleteModal")).show();
+}
+
+// ======================
+
+function confirmDelete(){
+    drivers=drivers.filter(d=>d.id!==deleteId);
+    bootstrap.Modal.getInstance(document.getElementById("deleteModal")).hide();
+    renderDrivers();
+}
+
+// ======================
+
+function clearForm(){
+    editId=null;
+    document.getElementById("modalTitle").innerHTML="Add Driver";
+    document.getElementById("driverForm").reset();
+}
+
+// ======================
+
+function filterDrivers(){
+    const search=document.getElementById("searchInput").value.toLowerCase();
+    const status=document.getElementById("statusFilter").value;
+
+    const filtered=drivers.filter(driver=>{
+        const matchSearch=
+            driver.name.toLowerCase().includes(search) ||
+            driver.license.toLowerCase().includes(search);
+        const matchStatus=
+            status==="All" ||
+            driver.status===status;
+        return matchSearch && matchStatus;
+    });
+
+    renderDrivers(filtered);
+}
+
+// ======================
+
+function loadDrivers(){
+    renderDrivers();
+}
+</script>
+
+</body>
+</html>
