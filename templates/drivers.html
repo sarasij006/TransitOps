@@ -22,40 +22,10 @@ body{
     color:white;
 }
 
-/* Sidebar */
-.sidebar{
-    position:fixed;
-    left:0;
-    top:0;
-    width:250px;
-    height:100vh;
-    background:#1F2937;
-    padding-top:25px;
-}
-
-.sidebar h3{
-    text-align:center;
-    margin-bottom:35px;
-    font-weight:bold;
-}
-
-.sidebar a{
-    display:block;
-    color:#ddd;
-    text-decoration:none;
-    padding:15px 25px;
-    transition:.3s;
-}
-
-.sidebar a:hover,
-.sidebar a.active{
-    background:#3B82F6;
-    color:white;
-}
 
 /* Main */
 .main{
-    margin-left:250px;
+    width:100%;
     padding:30px;
 }
 
@@ -139,74 +109,12 @@ body{
     margin-right:5px;
 }
 
-@media(max-width:992px){
-    .sidebar{
-        width:70px;
-    }
-    
-    .sidebar h3{
-        display:none;
-    }
-    
-    .sidebar a span{
-        display:none;
-    }
-    
-    .main{
-        margin-left:70px;
-    }
-}
 </style>
 
 </head>
 
 <body>
 
-<div class="sidebar">
-
-    <h3>TransitOps</h3>
-
-    <a href="#">
-    <i class="bi bi-speedometer2"></i>
-    <span> Dashboard</span>
-    </a>
-
-    <a href="#">
-    <i class="bi bi-truck"></i>
-    <span> Vehicles</span>
-    </a>
-
-    <a class="active" href="#">
-    <i class="bi bi-person-vcard"></i>
-    <span> Drivers</span>
-    </a>
-
-    <a href="#">
-    <i class="bi bi-map"></i>
-    <span> Trips</span>
-    </a>
-
-    <a href="#">
-    <i class="bi bi-tools"></i>
-    <span> Maintenance</span>
-    </a>
-
-    <a href="#">
-    <i class="bi bi-fuel-pump"></i>
-    <span> Fuel</span>
-    </a>
-
-    <a href="#">
-    <i class="bi bi-graph-up"></i>
-    <span> Reports</span>
-    </a>
-
-    <a href="#">
-    <i class="bi bi-box-arrow-right"></i>
-    <span> Logout</span>
-    </a>
-
-</div>
 
 <div class="main">
 
@@ -392,49 +300,7 @@ body{
     
 // TransitOps Driver Management
 
-let drivers = [
-    {
-        id: 1,
-        name: "Alex Johnson",
-        license: "WB123456",
-        category: "LMV",
-        expiry: "2028-05-20",
-        contact: "9876543210",
-        score: 96,
-        status: "Available"
-    },
-    {
-        id: 2,
-        name: "John Smith",
-        license: "WB654321",
-        category: "HMV",
-        expiry: "2027-08-15",
-        contact: "9123456780",
-        score: 89,
-        status: "On Trip"
-    },
-    {
-        id: 3,
-        name: "David Miller",
-        license: "WB789456",
-        category: "Transport",
-        expiry: "2026-11-18",
-        contact: "9988776655",
-        score: 81,
-        status: "Off Duty"
-    },
-    {
-        id: 4,
-        name: "Robert Wilson",
-        license: "WB951753",
-        category: "LMV",
-        expiry: "2025-12-10",
-        contact: "9001122334",
-        score: 67,
-        status: "Suspended"
-    }
-];
-
+let drivers = [];
 let editId = null;
 let deleteId = null;
 
